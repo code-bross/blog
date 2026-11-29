@@ -1,0 +1,111 @@
+---
+slug: mts-kotlin-250-rc2-const-introduced-at
+title: Kotlin 2.5.0-RC2에서 안정화된 컴파일 타임 상수와 @IntroducedAt 살펴보기
+authors: [way]
+tags: [android, kotlin, kotlin-250, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 11월 25일에 공개된 [Kotlin 2.5.0-RC2](https://kotlinlang.org/docs/whatsnew-eap.html)에서 안정화된 컴파일 타임 상수 개선과 `@IntroducedAt` 애너테이션에 대해 설명해드리겠습니다.<br/>
+두 기능 모두 Kotlin 2.4.0에서 실험적으로 도입되었고, 이번 릴리스에서 별도 옵트인 없이 쓸 수 있게 되었습니다.<br/>
+
+### 배경
+
+`const val`로 선언하는 컴파일 타임 상수는 애너테이션 인자나 `when`의 분기 조건처럼 컴파일 타임에 값이 정해져야 하는 곳에 쓰입니다.<br/>
+그런데 상수 식에서 쓸 수 있는 연산이 제한적이라, 간단한 가공조차 런타임 코드로 미뤄야 하는 경우가 있었습니다.<br/>
+문자열을 소문자로 바꾸거나 열거형 상수의 이름을 가져오는 일도 컴파일 타임에는 할 수 없었습니다.<br/>
+한편 라이브러리를 운영하다 보면 공개 API에 선택적 파라미터를 추가해야 할 때가 있습니다.<br/>
+이때 기존 호출 코드와의 이진 호환성을 지키려면 `@JvmOverloads`를 쓰거나, 숨겨진 폐기 오버로드를 직접 유지해야 했습니다.<br/>
+두 기능은 이런 불편을 줄이기 위해 도입되었고, 이번 릴리스에서 안정 단계에 올랐습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media3.giphy.com/media/1PMVNNKVIL8Ig/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 개선된 컴파일 타임 상수 살펴보기
+
+#### 컴파일 타임에 평가되는 연산이 늘어났습니다
+
+개선된 컴파일 타임 상수는 숫자·문자열 타입의 지원을 일관되게 만드는 기능입니다.<br/>
+지원 범위는 다음과 같습니다.<br/>
+
+- 부호 없는 타입의 연산
+- `.lowercase()`, `.uppercase()`, `.trim()` 같은 문자열 표준 라이브러리 함수
+- 열거형 상수의 `.name` 프로퍼티와 `KCallable`의 평가
+
+```kotlin
+const val ENV = "PROD"
+const val ENV_LOWER = ENV.lowercase()
+const val ENV_TRIMMED = "  PROD  ".trim()
+```
+
+위와 같은 식은 이제 컴파일 타임에 평가되어 상수 초기화에 쓸 수 있습니다.<br/>
+이전에는 같은 식을 `const val`에 쓰면 컴파일 오류가 났습니다.<br/>
+
+#### 열거형 상수의 이름도 상수로 쓸 수 있습니다
+
+```kotlin
+enum class Market {
+    KOSPI, KOSDAQ
+}
+
+const val KOSPI_NAME = Market.KOSPI.name
+```
+
+시장 구분 같은 값을 열거형으로 관리하면서, 그 이름을 애너테이션 인자처럼 컴파일 타임 값이 필요한 곳에 그대로 쓸 수 있습니다.<br/>
+문자열 리터럴을 따로 두어 열거형과 이름이 어긋나는 일을 줄일 수 있습니다.<br/>
+
+#### 어떤 함수가 컴파일 타임에 평가되는지 표시가 있습니다
+
+컴파일 타임에 평가되는 함수임을 명확히 하기 위해 `IntrinsicConstEvaluation` 애너테이션이 도입되었습니다.<br/>
+일부 함수는 아직 애너테이션이 붙지 않았지만 컴파일 타임에 평가됩니다.<br/>
+지원 함수 목록은 [Kotlin 2.4.0의 변경 사항](https://kotlinlang.org/docs/whatsnew24.html#improved-compile-time-constants)에 정리되어 있습니다.<br/>
+Kotlin 2.4.0에서는 이 기능을 쓰려면 `-Xintrinsic-const-evaluation` 컴파일러 옵션을 지정해야 했습니다.<br/>
+2.5.0-RC2에서 안정화되면서 별도 옵트인 없이 사용할 수 있습니다.<br/>
+
+### `@IntroducedAt` 살펴보기
+
+#### 선택적 파라미터 추가 시 이진 호환성을 지킵니다
+
+공개 API에 선택적 파라미터를 추가하면, 기존에 컴파일된 호출 코드는 새 파라미터가 없는 시그니처를 찾습니다.<br/>
+`@JvmOverloads`를 쓰면 필요한 것보다 많은 오버로드를 만들 수 있습니다.<br/>
+그렇다고 이전 시그니처를 숨겨진 폐기 오버로드로 직접 유지하는 일은 번거롭습니다.<br/>
+`@IntroducedAt`은 새로 추가한 선택적 파라미터에 도입된 버전을 적으면, 컴파일러가 이전 버전용 숨김 오버로드를 자동으로 생성하게 합니다.<br/>
+
+```kotlin
+fun AccountCard(
+    name: String,
+    balance: String,
+    @IntroducedAt("2.1") showChangeRate: Boolean = false,
+    @IntroducedAt("2.2") changeRate: String = "",
+)
+```
+
+위 예시에서 컴파일러는 2.0 버전과 2.1 버전의 호출 형태에 맞는 숨김 오버로드를 생성합니다.<br/>
+기존에 컴파일된 호출 코드는 다시 컴파일하지 않아도 새 라이브러리와 연결됩니다.<br/>
+
+#### `@JvmOverloads`와 함께 쓰면 경고가 납니다
+
+`@IntroducedAt`과 `@JvmOverloads`는 둘 다 오버로드를 생성합니다.<br/>
+함께 쓰면 충돌하는 오버로드가 생길 수 있어 컴파일러가 경고를 보고합니다.<br/>
+경고를 억제하면 `@IntroducedAt`으로 생성된 오버로드가 우선합니다.<br/>
+새 파라미터를 추가하는 경우에는 `@IntroducedAt` 한쪽만 쓰는 것이 안전합니다.<br/>
+Kotlin 2.4.0에서는 이 기능을 쓰려면 `@OptIn(ExperimentalVersionOverloading::class)` 애너테이션이 필요했습니다.<br/>
+2.5.0-RC2에서 안정화되면서 별도 옵트인 없이 사용할 수 있습니다.<br/>
+
+### 실무 관점
+
+디자인 시스템이나 공통 라이브러리를 운영하는 팀이라면 `@IntroducedAt`을 먼저 검토하는 것이 좋습니다.<br/>
+컴포저블이나 공개 API에 파라미터를 추가할 때, 이진 호환성을 직접 관리하는 코드가 줄어듭니다.<br/>
+다만 이 기능은 라이브러리 작성자 관점의 기능이므로, 최종 앱 코드에서는 쓸 일이 많지 않습니다.<br/>
+컴파일 타임 상수 개선은 애너테이션 인자나 상수 조합을 다루는 곳에서 바로 체감할 수 있습니다.<br/>
+두 기능 모두 2.5.0 정식 릴리스를 앞두고 안정화된 만큼, RC2에서 미리 적용해 보고 피드백을 남기는 것이 좋습니다.<br/>
+
+### 마치며
+
+컴파일 타임 상수 개선과 `@IntroducedAt`은 작은 변화이지만, 상수 관리와 API 진화의 번거로움을 줄여줍니다.<br/>
+실험 단계를 벗어난 만큼, 라이브러리 운영에 바로 적용해 볼 만합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media4.giphy.com/media/hvoeVYoawxvMinayzj/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
