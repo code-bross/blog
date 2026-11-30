@@ -1,0 +1,82 @@
+---
+slug: mts-kotlin-250-rc2-klib-inlining
+title: Kotlin 2.5.0-RC2의 klib 인라이닝과 타입 추론 성능 개선 살펴보기
+authors: [way]
+tags: [android,kotlin,kotlin-250,klib,kmp]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+
+2026년 11월 25일에 공개된 [Kotlin 2.5.0-RC2](https://kotlinlang.org/docs/whatsnew-eap.html)의 컴파일러 개선 사항에 대해 설명해드리겠습니다.<br/>
+
+이번 릴리스에서는 `klib` 컴파일 과정에서 크로스 모듈 인라이닝이 기본으로 활성화되었습니다.<br/>
+타입 추론 성능도 개선되어 복잡한 제네릭 코드의 컴파일이 더 빨라졌습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/Q81NcsY6YxK7jxnr4v/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 배경
+
+Kotlin Multiplatform 프로젝트는 각 타겟별로 `klib`라는 중간 라이브러리 형태로 컴파일됩니다.<br/>
+`inline` 함수는 호출 지점에 코드가 그대로 삽입되는 방식으로 동작합니다.<br/>
+그런데 모듈을 나눠서 컴파일할 때는 이 인라이닝 동작이 모듈 안에서와 모듈 사이에서 다르게 적용될 수 있었습니다.<br/>
+동일한 `inline` 함수가 어떤 모듈에서 호출되느냐에 따라 결과가 달라지면, 라이브러리 호환성을 보장하기 어려워집니다.<br/>
+
+타입 추론 쪽도 비슷한 문제가 있었습니다.<br/>
+복잡한 제네릭 코드를 컴파일할 때 컴파일러가 과도한 제약 조건을 생성해, 컴파일이나 IDE 분석이 멈추는 경우가 있었습니다.<br/>
+
+### Kotlin 2.5.0-RC2 살펴보기
+
+#### 크로스 모듈 인라이닝 기본 활성화
+
+Kotlin 2.4.0에서는 모듈 내부의 인라이닝 동작을 Kotlin/Native와 Kotlin/JS, Kotlin/Wasm에서 일관되게 맞추는 작업이 먼저 이루어졌습니다.<br/>
+같은 릴리스에서 크로스 모듈 인라이닝을 선택적으로 켤 수 있는 기능도 도입되었습니다.<br/>
+Kotlin 2.5.0-RC2에서는 이 크로스 모듈 인라이닝이 기본으로 활성화되었습니다.<br/>
+이제 프로젝트 안의 모든 `inline` 함수는 모듈 경계를 넘어서도 일관되게 인라이닝됩니다.<br/>
+
+플랫폼마다 인라이닝 동작이 달라지는 경우를 줄일 수 있어, 멀티플랫폼 라이브러리의 호환성 보장이 쉬워집니다.<br/>
+만약 이 기능으로 예상하지 못한 문제가 생기면, 다음 컴파일러 옵션으로 끌 수 있습니다.<br/>
+
+```kotlin
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xklib-ir-inliner=disabled")
+    }
+}
+```
+
+#### 타입 추론 성능 개선
+
+Kotlin 2.5.0-RC2는 타입 추론 과정에서 생성되는 제약 조건의 수를 줄였습니다.<br/>
+복잡한 제네릭 코드에서 과도한 제약 조건이 생기던 원인을 개선한 것입니다.<br/>
+그 결과 컴파일 시간과 IDE 분석 시간이 단축될 수 있습니다.<br/>
+
+다만 일부 경계 상황에서는 추론 결과가 달라질 수 있습니다.<br/>
+특히 빌더 추론이나 복잡한 플랫폼 타입을 다루는 코드에서는, 컴파일러가 다른 타입을 추론하거나 다른 오버로드를 선택하거나 다른 진단을 보고할 수 있습니다.<br/>
+이런 차이는 성능 개선의 의도된 결과일 수 있습니다.<br/>
+이전의 타입 추론 동작으로 되돌리려면 다음 옵션을 사용합니다.<br/>
+
+```kotlin
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-XXLanguage:-EliminateSecondKindIncorporation")
+    }
+}
+```
+
+### 실무 관점
+
+두 개선 사항 모두 기본으로 활성화되므로, 별도의 설정 없이 적용됩니다.<br/>
+다만 릴리스 후보 버전이므로, 운영 중인 MTS 프로젝트에 바로 적용하기보다는 별도 브랜치에서 먼저 빌드해보는 것이 안전합니다.<br/>
+업그레이드 뒤에 기존과 다른 컴파일 진단이 나오거나, 오버로드 선택이 달라졌다면, 위의 옵션을 확인해 원인을 좁힐 수 있습니다.<br/>
+멀티플랫폼 모듈을 공유하는 프로젝트라면, `inline` 함수의 동작이 타겟마다 달라지지 않았는지 확인하는 것도 도움이 됩니다.<br/>
+
+### 마치며
+
+크로스 모듈 인라이닝 기본 활성화로 멀티플랫폼 라이브러리의 동작이 한층 일관되게 되었습니다.<br/>
+타입 추론 성능 개선은 복잡한 제네릭 코드가 많은 프로젝트에서 빌드 경험을 개선할 것으로 기대됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
