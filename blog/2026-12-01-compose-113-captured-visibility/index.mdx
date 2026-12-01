@@ -1,0 +1,112 @@
+---
+slug: mts-compose-113-captured-visibility
+title: Jetpack Compose 1.13의 CapturedAnimatedVisibility와 TestFailurePolicy 살펴보기
+authors: [way]
+tags: [android, compose, jetpack-compose, animation, testing]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+
+2026년 11월 18일에 공개된 [Jetpack Compose November '26 릴리스](https://developer.android.com/blog/posts/jetpack-compose-november-2026-release)에서 새로 안정화된 두 가지 API에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+상세 화면을 닫을 때 선택된 항목을 바로 null로 바꾸는 경우가 많습니다.<br/>
+기존 `AnimatedVisibility`는 종료 애니메이션이 끝날 때까지 콘텐츠를 계속 합성합니다.<br/>
+이 때문에 상태가 먼저 사라지면 화면이 비어 보이거나 깜빡이는 문제가 생깁니다.<br/>
+`!!`를 사용했다면 크래시가 발생하기도 합니다.<br/>
+이를 피하려면 이전 값을 직접 들고 있는 코드를 따로 작성해야 했습니다.<br/>
+UI 테스트도 비슷한 어려움이 있습니다.<br/>
+CI 환경에서 테스트가 실패하면, 실패 순간의 화면 상태와 의미 구조를 확인하기가 쉽지 않습니다.<br/>
+이번 릴리스는 이 두 가지 불편을 해결하는 API를 안정화했습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/a0h7sAqON67nO/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### CapturedAnimatedVisibility와 TestFailurePolicy 살펴보기
+
+#### CapturedAnimatedVisibility
+
+[CapturedAnimatedVisibility](https://developer.android.com/blog/posts/jetpack-compose-november-2026-release)는 종료 애니메이션의 방식을 바꾼 컴포저블입니다.<br/>
+`visible`이 false가 되는 순간 마지막 프레임의 스냅샷을 캡처합니다.<br/>
+이후에는 캡처한 프레임을 이용해 종료 애니메이션을 진행합니다.<br/>
+호출하는 쪽은 상태를 즉시 정리해도 됩니다.<br/>
+상세 화면을 닫으면서 선택 항목을 바로 null로 만들어도 화면이 비어 보이지 않습니다.<br/>
+
+```kotlin
+@Composable
+fun TrackDetails(track: Track?) {
+    // track이 null이 되면 콘텐츠는 즉시 사라집니다.
+    // 종료 애니메이션은 마지막 프레임의 스냅샷으로 진행됩니다.
+    CapturedAnimatedVisibility(
+        visible = track != null,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut(tween(800)) + shrinkVertically(tween(800)),
+    ) {
+        if (track != null) {
+            TrackCard(track)
+        }
+    }
+}
+```
+
+종료 과정에서 상태를 즉시 해제하면 비용도 줄어듭니다.<br/>
+공식 벤치마크에서는 종료 시 프레임 시간이 `AnimatedVisibility`보다 7~8% 빠릅니다.<br/>
+다만 모든 경우에 교체하는 것은 아닙니다.<br/>
+종료되는 콘텐츠가 계속 살아 있어야 하거나, 자식에 `Modifier.animateEnterExit()`를 써야 한다면 기존 `AnimatedVisibility`를 유지합니다.<br/>
+
+#### TestFailurePolicy
+
+[TestFailurePolicy](https://developer.android.com/blog/posts/jetpack-compose-november-2026-release)는 테스트 실패 진단을 자동화하는 설정입니다.<br/>
+`ComposeUiTestConfig`의 `failurePolicy`에 지정합니다.<br/>
+테스트가 실패하면 스크린샷과 UI 의미 구조를 자동으로 저장할 수 있습니다.<br/>
+`TestFailureHandler`를 등록하면 실패 맥락을 직접 처리할 수도 있습니다.<br/>
+`FailureContext`에는 발생한 오류와 생성된 산출물이 들어 있습니다.<br/>
+스크린샷을 업로드하거나 실패 텔레메트리를 외부 도구에 전달하는 용도로 쓸 수 있습니다.<br/>
+
+```kotlin
+val customConfig = ComposeUiTestConfig(
+    failurePolicy = TestFailurePolicy(
+        screenshotCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
+        uiHierarchyCaptureMode = TestFailurePolicy.CaptureMode.Enabled,
+        failureHandlers = listOf(
+            TestFailureHandler { context ->
+                val screenshot = context.artifacts.firstOrNull {
+                    it.type == FailureArtifact.Type.Screenshot
+                }
+                // 산출물과 context.error를 처리하거나 업로드합니다.
+            }
+        ),
+    )
+)
+
+@Test
+fun myTest() = runComposeUiTest(config = customConfig) {
+    // 테스트 내용
+}
+```
+
+테스트 파일마다 설정하지 않아도 됩니다.<br/>
+`build.gradle.kts`에서 `testInstrumentationRunnerArguments`로 전체 테스트 스위트에 적용할 수 있습니다.<br/>
+`androidx.compose.ui.test.failure.isScreenshotCaptureEnabled`와 `androidx.compose.ui.test.failure.isUiHierarchyCaptureEnabled` 속성을 사용합니다.<br/>
+개별 테스트에서는 설정을 따로 재지정할 수도 있습니다.<br/>
+
+### 실무 관점
+
+국내 MTS의 상세 화면은 종목이나 상품 정보를 선택해 보여주는 구조가 많습니다.<br/>
+화면을 닫을 때 선택 상태를 바로 정리하는 패턴에 `CapturedAnimatedVisibility`가 잘 맞습니다.<br/>
+깜빡임을 막기 위해 이전 값을 들고 있는 임시 상태가 있다면 제거를 검토할 수 있습니다.<br/>
+다만 종료 콘텐츠와 상호작용이 이어져야 하는 화면에는 적용하지 않는 것이 좋습니다.<br/>
+`TestFailurePolicy`는 CI에서 실패하는 UI 테스트를 분석할 때 유용합니다.<br/>
+스크린샷과 의미 구조를 자동으로 남기면, 실패 원인을 재현하지 않고도 확인할 수 있습니다.<br/>
+산출물을 외부 리포팅 도구에 연결하면 팀 전체가 같은 자료로 원인을 파악할 수 있습니다.<br/>
+
+### 마치며
+
+종료 애니메이션과 테스트 실패 진단은 작은 영역이지만, 실무에서 자주 마주치는 불편입니다.<br/>
+두 API 모두 Compose 1.13에서 안정화되었으니, 다음 업데이트 때 함께 적용을 검토해 보시기 바랍니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/uTuLngvL9p0Xe/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
