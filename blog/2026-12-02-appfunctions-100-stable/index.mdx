@@ -1,0 +1,107 @@
+---
+slug: mts-appfunctions-100-stable
+title: Jetpack App Functions 1.0.0 안정화 살펴보기
+authors: [way]
+tags: [android, appfunctions, ai, gemini, jetpack]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 11월 18일에 안정화된 Jetpack App Functions 1.0.0에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+[App Functions](https://developer.android.com/jetpack/androidx/releases/appfunctions)는 앱의 기능을 AI 에이전트가 직접 호출할 수 있게 만드는 Android 플랫폼 API입니다.<br/>
+MCP의 도구와 같은 역할을 앱 안에서 수행한다고 이해하면 됩니다.<br/>
+Gemini 같은 에이전트가 사용자의 요청을 받아 앱에 정의된 함수를 찾아 실행하고, 결과를 사용자에게 전달하는 구조입니다.<br/>
+App Functions는 Android 16(API 36) 이상 기기에서 동작합니다.<br/>
+Jetpack 라이브러리 `androidx.appfunctions`는 2026년 10월 베타, 11월 초 RC를 거쳐 11월 18일에 1.0.0 안정 버전으로 공개되었습니다.<br/>
+안정 버전의 변경 사항은 버전 상향 자체가 전부이며, 베타부터 이어진 API 정리가 그대로 확정되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/o75ajIFH0QnQC3nCeD/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### App Functions 살펴보기
+
+#### 동작 방식
+
+App Functions는 네 단계로 동작합니다.<br/>
+먼저 개발자가 Kotlin suspend 함수에 어노테이션을 붙여 함수를 선언합니다.<br/>
+빌드 시점에 KSP 컴파일러가 어노테이션을 읽어 XML 스키마와 함수 목록을 생성합니다.<br/>
+앱 설치 시점에 OS가 생성된 스키마를 인덱싱해 시스템 전체 레지스트리에 등록합니다.<br/>
+에이전트는 사용자의 요청에 맞는 함수를 레지스트리에서 찾아 앱의 서비스에 바인딩한 뒤 실행합니다.<br/>
+
+#### 의존성 추가
+
+[공식 가이드](https://developer.android.com/ai/appfunctions/add-appfunctions)에 따르면 App Functions를 적용하려면 `compileSdk`를 API 37 이상으로 설정하고 Android Gradle Plugin 9.1.0 이상을 사용해야 합니다.<br/>
+의존성은 다음과 같이 추가합니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.appfunctions:appfunctions:1.0.0")
+    ksp("androidx.appfunctions:appfunctions-compiler:1.0.0")
+}
+```
+
+테스트용 아티팩트도 함께 제공됩니다.<br/>
+
+```kotlin
+dependencies {
+    androidTestImplementation("androidx.appfunctions:appfunctions-testing:1.0.0")
+}
+```
+
+#### 함수 선언하기
+
+함수는 `AppFunctionService`를 상속한 추상 클래스 안에 선언합니다.<br/>
+클래스에는 `@AppFunctionServiceEntryPoint`를, 함수에는 `@AppFunctionDeclaration`을 붙입니다.<br/>
+파라미터와 반환 타입은 `@AppFunctionSerializable`을 붙인 데이터 클래스로 정의합니다.<br/>
+
+```kotlin
+@RequiresApi(36)
+@AppFunctionServiceEntryPoint(
+    serviceName = "PortfolioAppFunctionService",
+    appFunctionXmlFileName = "portfolio_app_function_service",
+)
+abstract class BasePortfolioAppFunctionService : AppFunctionService() {
+
+    /**
+     * 보유 종목 목록을 조회합니다.
+     *
+     * @return 보유 종목 목록
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun getHoldings(): List<Holding> = withContext(Dispatchers.IO) {
+        return@withContext portfolioRepository.getHoldings()
+    }
+}
+```
+
+`isDescribedByKDoc`은 1.0.0-beta01부터 기본값이 없어 반드시 명시해야 합니다.<br/>
+`true`로 설정하면 KDoc 설명이 메타데이터에 함께 인코딩되어 에이전트가 함수를 이해하는 데 사용됩니다.<br/>
+KDoc은 에이전트가 읽는 설명이므로, 함수의 용도와 파라미터 조건을 정확하게 적어야 합니다.<br/>
+
+#### 베타에서 안정화까지 바뀐 점
+
+안정화 과정에서 API가 몇 가지 정리되었습니다.<br/>
+`AppFunctionName`은 `androidx.appfunctions.metadata` 패키지에서 `androidx.appfunctions` 패키지로 이동했습니다.<br/>
+`@AppFunction` 어노테이션은 `@AppFunctionDeclaration`으로 이름이 바뀌었습니다.<br/>
+`AppFunctionAppMetadata`의 설명 필드는 MCP 명명 규칙에 맞춰 `description`에서 `instructions`로 변경되었습니다.<br/>
+테스트에서는 `AppFunctionTestRule`이 `@AppFunctionServiceEntryPoint`를 지원하므로, 선언한 함수를 테스트 코드에서 직접 호출해 검증할 수 있습니다.<br/>
+
+### 실무 관점
+
+MTS에 적용한다면 조회 기능부터 노출하는 것이 안전합니다.<br/>
+주문처럼 상태를 바꾸는 기능은 계정 상태에 따라 비활성화하는 두 단계 게이팅을 먼저 설계해야 합니다.<br/>
+공식 가이드는 계정 상태가 필요한 함수를 기본 비활성화 상태로 두고, 조건이 충족될 때만 활성화하는 방식을 안내합니다.<br/>
+KDoc 한 줄이 에이전트의 호출 여부를 결정하므로, 설명 문구는 기능 명세만큼 엄밀하게 작성해야 합니다.<br/>
+또한 App Functions는 Android 16 이상에서만 동작하므로, 구버전 기기를 지원하는 프로젝트에서는 분기 처리가 필요합니다.<br/>
+
+### 마치며
+
+App Functions 1.0.0 안정화로 앱의 기능을 AI 에이전트에 연결하는 공식 경로가 열렸습니다.<br/>
+조회 기능부터 작게 시작해 에이전트 연동의 동작을 확인하는 것이 다음 단계입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/pIMlKqgdZgvo4/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
