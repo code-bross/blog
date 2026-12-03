@@ -1,0 +1,159 @@
+---
+slug: mts-kotlin-250-stable
+title: Kotlin 2.5.0 정식 릴리스 살펴보기
+authors: [way]
+tags: [kotlin, android, gradle, wasm, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 2일에 공개된 [Kotlin 2.5.0](https://blog.jetbrains.com/kotlin/2026/12/kotlin-2-5-0-released/) 정식 릴리스에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Kotlin 2.5.0은 11월 25일에 RC2가 공개된 뒤, 12월 2일에 정식 버전으로 릴리스되었습니다.<br/>
+지난달 이 블로그에서는 RC2 단계의 주요 기능을 개별 글로 소개해드린 바 있습니다.<br/>
+이번 글에서는 정식 릴리스에서 확정된 내용을 정리하고, MTS 프로젝트를 2.5.0으로 올릴 때 확인해야 할 사항을 살펴보겠습니다.<br/>
+가장 큰 변화는 [Kotlin/Wasm](https://kotlinlang.org/docs/whatsnew25.html)이 안정 버전이 된 점입니다.<br/>
+이와 함께 이름 기반 구조 분해, 미사용 반환값 검사, 개선된 컴파일 타임 상수가 안정화되었습니다.<br/>
+2.5 계열의 지원 기간은 2028년 6월 2일까지입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/3oKIPuBx0SDOhdISAw/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Kotlin 2.5.0 살펴보기
+
+#### 안정화된 언어 기능
+
+2.3.0부터 실험 기능으로 제공되던 몇 가지 기능이 2.5.0에서 안정화되었습니다.<br/>
+이름 기반 구조 분해는 `only-syntax` 모드가 기본값이 되었습니다.<br/>
+기존 문법 `val (x, y)`는 위치 기반 동작을 유지하고, 새 문법 `(val x, val y)`는 이름 기반으로 동작합니다.<br/>
+미사용 반환값 검사는 `check` 모드로 기본 활성화되었습니다.<br/>
+반환값을 사용하지 않는 호출이 진단으로 보고되므로, 기존 코드에서 경고가 새로 나타날 수 있습니다.<br/>
+컴파일 타임 상수 평가가 개선되었고, 선택적 매개변수에 대한 버전별 오버로드를 생성하는 `@IntroducedAt` 애너테이션이 안정화되었습니다.<br/>
+수학 상수 `TAU`도 `kotlin.math` 패키지에 추가되었습니다.<br/>
+
+```kotlin
+data class User(val username: String, val email: String)
+
+fun main() {
+    val user = User("alice", "alice@example.com")
+
+    (val mail = email, val name = username) = user
+    println(name) // alice
+    println(mail) // alice@example.com
+}
+```
+
+#### 미사용 반환값 검사 설정하기
+
+미사용 반환값 검사는 Gradle DSL 속성으로 모드를 조절할 수 있습니다.<br/>
+`returnValueCheckerMode`는 메인 소스셋에 적용되고, `returnValueCheckerModeForTests`는 테스트를 포함한 나머지 소스셋에 적용됩니다.<br/>
+테스트 소스셋의 모드를 따로 정하지 않으면 메인 소스셋의 설정을 그대로 사용합니다.<br/>
+
+```kotlin
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
+
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
+kotlin {
+    // 메인 소스셋에는 Full 모드를 사용합니다.
+    returnValueCheckerMode = ReturnValueCheckerMode.Full
+    // 테스트 소스셋에는 검사를 끕니다.
+    returnValueCheckerModeForTests = ReturnValueCheckerMode.Disabled
+}
+```
+
+#### 표준 라이브러리의 새 if 함수
+
+표준 라이브러리에는 `if` 식의 반복 패턴을 줄이는 실험 함수가 추가되었습니다.<br/>
+`onTrue()`는 `Boolean`이 `true`일 때 블록을 실행하고 원래 값을 그대로 반환합니다.<br/>
+`onFalse()`는 `false`일 때 블록을 실행하고 원래 값을 그대로 반환합니다.<br/>
+`ifOrNull()`은 `true`일 때 블록의 결과를 반환하고, `false`일 때는 블록을 실행하지 않고 `null`을 반환합니다.<br/>
+실험 기능이므로 `@OptIn(ExperimentalStdlibApi::class)` 애너테이션이 필요합니다.<br/>
+
+```kotlin
+@OptIn(ExperimentalStdlibApi::class)
+fun main() {
+    val tags = mutableSetOf("kotlin", "jvm")
+
+    val added = tags.add("wasm").onTrue {
+        println("Tag added")
+    }
+    println(added) // true
+
+    val message = ifOrNull("wasm" in tags) {
+        "Wasm tag is available"
+    }
+    println(message) // Wasm tag is available
+}
+```
+
+#### 빌드 환경 요구사항
+
+Kotlin 2.5.0은 Gradle 8.14부터 9.8.1까지 정식 지원합니다.<br/>
+최소 지원 Android Gradle Plugin 버전은 8.8.2로 올라갔습니다.<br/>
+컴파일러를 실행하는 데 필요한 최소 JDK 버전은 JDK 17입니다.<br/>
+JDK 17 미만에서는 컴파일 오류가 발생하며, `-Xallow-pre-17-runtime-jdk` 옵션으로 우회할 수 있습니다.<br/>
+이 우회 옵션은 2.5.20에서 제거될 예정이므로, CI 환경을 미리 JDK 17 이상으로 맞춰두는 것이 좋습니다.<br/>
+`-language-version=2.0`과 `-language-version=2.1` 옵션은 더 이상 지원되지 않습니다.<br/>
+AGP와의 직접 통합도 모든 AGP 버전에서 무조건 deprecated 처리됩니다.<br/>
+
+```toml
+[versions]
+kotlin = "2.5.0"
+agp = "8.8.2"
+
+[plugins]
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+```
+
+#### 컴파일러 성능 개선
+
+컴파일러 참조 인덱스(CRI)가 JVM 컴파일에서 기본 생성됩니다.<br/>
+IntelliJ IDEA의 사용처 검색이 인덱스를 활용해 불필요한 파일을 제외합니다.<br/>
+공식 벤치마크에서는 프로젝트 규모에 따라 검색 시간이 최대 78.7%까지 단축되었습니다.<br/>
+CI 빌드에서는 기본적으로 꺼져 있습니다.<br/>
+Kotlin/JS, Kotlin/Wasm, Kotlin 메타데이터 타겟은 빌드 도구 API(BTA)를 기본 사용합니다.<br/>
+Ktor 프로젝트 벤치마크에서는 컴파일이 5~10% 빨라졌습니다.<br/>
+빌드 세션 동안 컴파일러 캐시가 유지되므로, 메모리 사용량은 다소 늘어날 수 있습니다.<br/>
+
+#### 실험 기능 미리보기
+
+Swift Export가 베타 단계에 들어갔고, 새 Gradle DSL이 제공됩니다.<br/>
+full value class와 companion 확장·블록은 실험 기능으로 제공됩니다.<br/>
+full value class는 여러 프로퍼티를 하나의 값으로 묶는 타입입니다.<br/>
+companion 블록은 companion object 없이 타입 이름으로 접근하는 멤버를 선언하는 기능입니다.<br/>
+두 기능 모두 옵트인 컴파일러 옵션이 필요합니다.<br/>
+MTS 앱 코드에는 당장 적용할 대상이 아니지만, KMP 공유 모듈의 방향을 가늠하는 데 참고할 만합니다.<br/>
+
+```kotlin
+value class Complex(val real: Double, val imaginary: Double)
+
+fun main() {
+    val value = Complex(1.0, 2.0)
+
+    (val real, val imaginary) = value
+    println(real) // 1.0
+    println(imaginary) // 2.0
+}
+```
+
+### 실무 관점
+
+MTS 프로젝트를 Kotlin 2.5.0으로 올릴 때는 세 가지를 먼저 확인하는 것이 좋습니다.<br/>
+첫째, 미사용 반환값 검사가 기본 활성화되므로, 빌드 후 새로 보고되는 진단을 먼저 정리하는 것이 좋습니다.<br/>
+테스트 소스셋까지 한 번에 적용하기 부담스럽다면 `returnValueCheckerModeForTests`로 분리해 단계적으로 적용할 수 있습니다.<br/>
+둘째, AGP 최소 버전이 8.8.2이므로 프로젝트의 AGP 버전을 확인해야 합니다.<br/>
+셋째, CI에서 컴파일러를 실행하는 JDK가 17 이상인지 확인해야 합니다.<br/>
+Kotlin/Wasm 안정화는 MTS 앱 자체에는 직접적인 영향이 없지만, KMP 공유 모듈을 웹까지 확장하는 선택지를 넓혀줍니다.<br/>
+
+### 마치며
+
+Kotlin 2.5.0은 Wasm 안정화와 함께 RC 단계의 기능을 정식으로 확정한 릴리스입니다.<br/>
+업그레이드 자체는 버전 숫자만 바꾸면 되지만, 검사 기본 활성화와 JDK 17 요구사항은 미리 확인하는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/5ChxAc4er2bvXUAXD9/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
