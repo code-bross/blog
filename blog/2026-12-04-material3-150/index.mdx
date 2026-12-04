@@ -1,0 +1,110 @@
+---
+slug: mts-material3-150
+title: Compose Material 3 1.5.0 살펴보기
+authors: [way]
+tags: [android, compose, material3, jetpack, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 11월 18일에 릴리스된 [Compose Material 3 1.5.0](https://developer.android.com/jetpack/androidx/releases/compose-material3)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+Material 3 Expressive 컴포넌트는 1.4.0에서 실험 단계로 소개되었습니다.<br/>
+1.5.0에서는 Expressive 컴포넌트 대부분이 안정화되었고, 기존 컴포넌트의 동작 변경도 함께 포함되었습니다.<br/>
+MTS 화면도 Compose 기반으로 전환되는 범위가 넓어지고 있어, 이번 버전의 변경 사항은 미리 확인해 둘 필요가 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/z1LkE6eakIBS3ZS00r/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Compose Material 3 1.5.0 살펴보기
+이번 버전의 핵심은 Expressive 컴포넌트의 안정화와 몇 가지 동작 변경입니다.<br/>
+아래에서 실무에 영향을 주는 변경 사항을 하나씩 살펴보겠습니다.<br/>
+
+#### Expressive 컴포넌트 안정화
+`ToggleButton`과 `SplitButton`, `ButtonGroup`이 안정화되었습니다.<br/>
+`ToggleButton`은 형태가 변형되는 선택 애니메이션을 제공하고, `SplitButton`은 기본 동작 버튼과 메뉴 버튼을 하나로 합친 형태입니다.<br/>
+표현력이 강화된 `TextField`와 `OutlinedTextField`도 안정화되었고, `TextFieldDefaults.roundedShape`과 `tonalColors()` 같은 스타일 옵션을 제공합니다.<br/>
+`FilterChip`과 `InputChip`에는 선택 시 형태가 변형되는 애니메이션이 적용되었습니다.<br/>
+`VibrantTimePickerDialog`과 `WavyLinearProgressIndicator`, `WavyCircularProgressIndicator`, `FloatingToolbar`도 이번 버전에서 안정화되었습니다.<br/>
+
+```kotlin
+@Composable
+fun ExpressiveButtonsSample() {
+    var selected by remember { mutableStateOf(false) }
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { selected = it }
+    ) {
+        Icon(Icons.Filled.Check, contentDescription = null)
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text("선택")
+    }
+}
+```
+
+#### `Slider` 상태 기반 API로 전환
+`Slider`와 `RangeSlider`의 무상태 오버로드가 deprecated 처리되었습니다.<br/>
+앞으로는 `SliderState`와 `RangeSliderState`를 받는 상태 기반 오버로드를 사용합니다.<br/>
+주의할 점은 소스 호환성이 깨지는 변경이 포함되었다는 점입니다.<br/>
+`onValueChange`가 필수 파라미터가 되었고, 파라미터 목록에서의 위치도 바뀌었습니다.<br/>
+
+```kotlin
+// 변경 전 (무상태)
+var value by remember { mutableFloatStateOf(0.5f) }
+Slider(value = value, onValueChange = { value = it })
+
+// 변경 후 (상태 기반)
+val state = remember { SliderState(value = 0.5f) }
+Slider(state = state, onValueChange = { /* 부가 효과 */ })
+```
+
+`RangeSliderState`에서는 `activeRangeStart`과 `activeRangeEnd`가 `startValue`와 `endValue`로 이름이 바뀌었습니다.<br/>
+기존에 `Slider`를 사용하던 화면은 컴파일 오류가 발생할 수 있어, 버전 올리기 전에 사용처를 확인해야 합니다.<br/>
+
+#### `SecureTextField` 기본 난독화 변경
+`SecureTextField`와 `OutlinedSecureTextField`의 기본 난독화 방식이 바뀌었습니다.<br/>
+기존에는 마지막으로 입력한 문자를 잠시 보여주는 `TextObfuscationMode.RevealLastTyped`가 기본값이었습니다.<br/>
+1.5.0부터는 시스템 기본 방식을 따르는 `TextObfuscationMode.System`이 기본값이 됩니다.<br/>
+로그인이나 비밀번호 입력 화면에서는 입력 중 문자가 보이는 방식이 달라지므로, 화면 동작을 한 번 확인하는 것이 좋습니다.<br/>
+
+#### `material3-ripple` 아티팩트와 인셋 포커스 링
+새로운 `androidx.compose.material3:material3-ripple` 아티팩트가 추가되었습니다.<br/>
+기존 `material-ripple`을 대체하는 현대적인 구현이며, 포커스 상태를 투명도 레이어가 아니라 인셋 포커스 링으로 그립니다.<br/>
+`material3` 내부에서는 `LocalRippleThemeConfiguration`을 통해 자동으로 연동됩니다.<br/>
+자체 디자인 시스템을 운영하는 프로젝트는 이 아티팩트에 직접 의존할 수도 있습니다.<br/>
+
+```toml
+[versions]
+material3 = "1.5.0"
+
+[libraries]
+androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+androidx-material3-ripple = { group = "androidx.compose.material3", name = "material3-ripple", version.ref = "material3" }
+```
+
+#### `BottomSheet` 앵커 결정 방식 변경
+`ModalBottomSheet`과 `BottomSheetScaffold`의 앵커 처리 방식이 바뀌었습니다.<br/>
+기존에는 레이아웃 높이에 따라 `PartiallyExpanded` 앵커가 자동으로 제거되었습니다.<br/>
+1.5.0부터는 자동 제거가 중단되고, 개발자가 `rememberBottomSheetState`로 앵커를 명시적으로 제어합니다.<br/>
+시트는 중첩 스크롤과 드래그 시 `MaterialTheme.motionScheme`을 따르게 되었습니다.<br/>
+
+#### 그 외 안정화된 API
+`SearchBarState`와 슬롯 기반 `SearchBar` 컴포넌트가 안정화되었습니다.<br/>
+`TopAppBar` 계열과 `TopAppBarScrollBehavior`, `BasicAlertDialog`도 안정 API가 되었습니다.<br/>
+`MaterialShapes`와 `LoadingIndicator`는 이번 버전에서도 실험 단계로 남아 있습니다.<br/>
+`Text`에는 `ColorProducer`를 받는 오버로드가 추가되어, 색상 변경 시 리컴포지션을 일으키지 않고 그리기 단계에서 색상을 갱신할 수 있습니다.<br/>
+
+### 실무 관점
+버전을 올리기 전에 `Slider` 사용처를 먼저 확인하는 것이 좋습니다.<br/>
+소스 호환성이 깨지는 변경이라, 컴파일 오류가 나는 화면이 있을 수 있습니다.<br/>
+`SecureTextField` 기본값 변경은 로그인 화면의 입력 동작에 영향을 주므로, QA 단계에서 입력 화면을 확인해야 합니다.<br/>
+신규 Expressive 컴포넌트는 기존 화면을 일괄 교체하기보다, 신규 화면부터 점진적으로 적용하는 방식이 안전합니다.<br/>
+
+### 마치며
+Material 3 1.5.0은 Expressive 컴포넌트를 안정화하면서, `Slider`와 `SecureTextField` 같은 동작 변경도 함께 담은 버전입니다.<br/>
+변경 사항을 확인하고 단계적으로 적용하면, MTS 화면의 완성도를 높이는 데 도움이 됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/Jh5aGq80kGiED5bask/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

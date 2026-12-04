@@ -1,0 +1,65 @@
+---
+slug: mts-a2ui-alpha03
+title: Jetpack A2UI 1.0.0-alpha03 살펴보기
+authors: [way]
+tags: [android, a2ui, compose, ai, jetpack]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 2일에 공개된 [Jetpack A2UI 1.0.0-alpha03](https://developer.android.com/jetpack/androidx/releases/a2ui)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+AI 에이전트가 앱의 화면을 만들어 주는 흐름이 빠르게 확산되고 있습니다.<br/>
+기존 방식은 에이전트가 코드를 생성해 실행하거나, 웹 화면을 그대로 보여주는 경우가 많았습니다.<br/>
+코드를 그대로 실행하면 보안 위험이 있고, 웹 화면은 네이티브 앱의 사용감과 거리가 있었습니다.<br/>
+[A2UI 프로토콜](https://a2ui.org)은 이 문제를 구조화된 메시지로 해결합니다.<br/>
+에이전트는 UI를 설명하는 메시지를 보내고, 앱은 그 메시지를 검증한 뒤 네이티브 Compose 컴포넌트로 렌더링합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/fYCdFfaTRIPaab9WkH/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Jetpack A2UI 살펴보기
+Jetpack A2UI는 A2UI 프로토콜을 Compose에서 구현한 렌더러입니다.<br/>
+에이전트가 생성한 UI를 임의 코드 실행 없이 네이티브 컴포넌트로 그리는 것이 목표입니다.<br/>
+
+#### 프로토콜과 렌더러 구조
+A2UI는 크게 두 개의 아티팩트로 구성됩니다.<br/>
+`a2ui-model`은 카탈로그와 컴포넌트 정의 같은 데이터 모델을 담고, `a2ui-engine`은 메시지 파싱과 스키마 검증, 렌더링의 기반 API를 제공합니다.<br/>
+Material 3 컴포넌트를 A2UI 카탈로그로 제공하는 `material3-a2ui` 아티팩트도 함께 공개되었습니다.<br/>
+에이전트는 카탈로그에 정의된 컴포넌트만 사용할 수 있어, 앱이 허용한 범위 안에서만 화면이 만들어집니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.a2ui:a2ui-engine:1.0.0-alpha03")
+    implementation("androidx.a2ui:a2ui-model:1.0.0-alpha03")
+}
+```
+
+#### 임의 코드 실행 없는 렌더링
+A2UI 렌더러는 에이전트가 보낸 메시지를 파싱하고 스키마를 검증한 뒤 화면을 그립니다.<br/>
+메시지에는 컴포넌트 종류와 속성, 데이터 바인딩 정보만 담깁니다.<br/>
+실행 가능한 코드는 메시지에 포함되지 않으므로, 에이전트가 보낸 내용을 그대로 실행하는 위험이 없습니다.<br/>
+`A2uiMessageParser`와 `A2uiJsonMessageParser`가 메시지 파싱을 담당하고, `A2uiExecutionContext`가 함수 실행과 데이터 바인딩을 처리합니다.<br/>
+
+#### alpha03 변경 사항
+alpha03에서는 카탈로그 관련 정의가 `a2ui-engine`에서 `a2ui-model`로 이동했습니다.<br/>
+`A2uiCoreCatalog`은 `A2uiCatalogDefinition`으로, `A2uiCoreComponentDefinition`은 `A2uiComponentDefinition`으로 이름이 바뀌었습니다.<br/>
+보안 관련 변경도 포함되었습니다.<br/>
+`A2uiOpenUrlFunction`은 이제 http와 https, mailto, tel 스킴의 URL만 엽니다.<br/>
+그 외의 스킴이나 스킴이 없는 URL, 제어 문자가 포함된 URL은 `A2uiRuntimeException`을 발생시킵니다.<br/>
+에이전트가 생성한 화면에서 외부 링크를 여는 동작이 제한되므로, 의도하지 않은 앱 실행을 막는 데 도움이 됩니다.<br/>
+
+### 실무 관점
+A2UI는 아직 알파 단계라 MTS에 바로 적용하기에는 이릅니다.<br/>
+API가 바뀔 수 있고, 카탈로그 정의도 alpha03에서 이동한 것처럼 계속 정리되고 있습니다.<br/>
+다만 금융 앱에서 에이전트가 만든 화면을 보여줘야 하는 경우, 임의 코드 실행 없는 렌더링이라는 방향성은 의미가 있습니다.<br/>
+URL 스킴 제한 같은 보안 장치가 릴리스마다 강화되고 있어, 안정화 과정을 지켜보며 적용 시점을 판단하는 것이 좋습니다.<br/>
+
+### 마치며
+Jetpack A2UI는 AI 에이전트가 만든 UI를 네이티브 Compose로 안전하게 그리기 위한 라이브러리입니다.<br/>
+아직 알파 단계이지만, 에이전트 시대의 화면 구성 방식을 미리 살펴볼 만한 주제입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/2jC00XJnLU4UaPDyeL/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
