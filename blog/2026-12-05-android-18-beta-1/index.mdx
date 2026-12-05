@@ -1,0 +1,193 @@
+---
+slug: mts-android-18-beta-1
+title: Android 18 Beta 1 살펴보기
+authors: [way]
+tags: [android, android-18, beta-1, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 4일에 공개된 [Android 18 Beta 1](https://developer.android.com/blog/posts/the-first-beta-of-android-18)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+지난 1년간 Android는 분기별 플랫폼 업데이트를 통해 새로운 기능을 지속적으로 제공해 왔습니다.<br/>
+Android 18은 API 레벨 38에 해당하는 연례 메이저 SDK 릴리스입니다.<br/>
+이번 릴리스에는 계획된 앱 동작 변경이 포함되며, NDK 업데이트도 함께 제공됩니다.<br/>
+Beta 1부터는 약 2주 간격으로 OTA 업데이트가 제공되는 격주 베타 사이클이 시작됩니다.<br/>
+Android 17 QPR3 베타 프로그램이 마무리되는 시점과 병행해 진행됩니다.<br/>
+Platform Stability 마일스톤은 2027년 2월을 목표로 하고 있습니다.<br/>
+해당 시점에는 최종 SDK와 NDK API, 최종에 가까운 앱 동작이 제공될 예정입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/z1LkE6eakIBS3ZS00r/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Android 18 Beta 1 살펴보기
+Beta 1의 핵심은 메모리 관리와 런타임 개선입니다.<br/>
+백그라운드 서비스의 메모리 제한, ART의 가비지 컬렉션 변경, Photo Picker 개선이 함께 포함됐습니다.<br/>
+
+#### 백그라운드 서비스의 소프트 메모리 제한
+많은 앱은 데이터 동기화, 미디어 재생, 위치 업데이트 같은 포그라운드 서비스를 메인 UI 프로세스에서 실행합니다.<br/>
+사용자가 화면을 떠난 뒤에도 서비스가 프로세스를 높은 우선순위에 고정시켜, 이미 멈춘 화면의 UI 계층과 디코딩된 이미지가 메모리에 남습니다.<br/>
+Android 18에서는 눈에 보이는 UI 없이 서비스를 실행하는 프로세스에 프로세스별 소프트 메모리 제한이 단계적으로 적용됩니다.<br/>
+제한은 서비스 역할과 기기 RAM에 따라 조정됩니다.<br/>
+소프트 제한을 초과해도 앱이 바로 종료되지는 않습니다.<br/>
+커널이 사용하지 않는 파일 기반 페이지를 메모리에서 조용히 제거하고, 유휴 상태의 프라이빗 힙 페이지를 스왑 영역으로 압축합니다.<br/>
+대상 역할은 `dataSync`, `mediaPlayback`, `location`, `connectedDevice`, `specialUse` 등 대부분의 포그라운드 서비스 유형입니다.<br/>
+`NotificationListenerService` 같은 시스템 바운드 서비스도 포함됩니다.<br/>
+화면에 보이는 UI가 있는 프로세스와 `camera`, `microphone`, `phoneCall` 같은 실시간 서비스 유형은 제외됩니다.<br/>
+대부분의 앱은 코드 변경 없이 혜택을 받습니다.<br/>
+다만 서비스 자체의 활성 작업량이 제한을 초과하면 속도가 느려질 수 있습니다.<br/>
+이 경우에는 숨겨진 UI 상태를 즉시 해제하는 것이 좋습니다.<br/>
+비트맵은 표시 크기에 맞게 디코딩하고, `Activity.onStop()`에서 숨겨진 UI 캐시를 해제합니다.<br/>
+백그라운드 작업이 끝나면 `stopSelf()`을 호출합니다.<br/>
+긴 동기화나 메시징 서비스는 `:bg` 같은 가벼운 워커 프로세스로 분리하는 방법도 있습니다.<br/>
+현재 앱의 서비스 역할과 제한 상태는 Beta 1 기기에서 ADB로 확인할 수 있습니다.<br/>
+
+```bash
+adb shell am memory-limiter status
+adb shell dumpsys activity processes <package-name>
+adb shell dumpsys meminfo <package-name>
+```
+
+소프트 제한은 베타 기간에 단계적으로 적용되므로, Beta 1 기기에서 바로 동작하지 않을 수 있습니다.<br/>
+다음 명령으로 특정 프로세스에 제한을 직접 적용해 테스트할 수 있습니다.<br/>
+
+```bash
+adb shell am memory-limiter manual -p <pid> <size>MB
+adb shell am memory-limiter manual -p <pid> none
+```
+
+수동 설정은 소프트 제한과 하드 제한을 함께 적용하므로, 활성 작업량보다 낮게 설정하면 프로세스가 종료될 수 있습니다.<br/>
+
+#### ART의 시간 기반 가비지 컬렉션
+Android 17에서 픽셀 기기에 먼저 적용됐던 시간 기반 가비지 컬렉션 트리거가 Android 18부터 ART의 기본 동작이 됩니다.<br/>
+기존에는 정적인 바이트 할당 임계값을 기준으로 동시 가비지 컬렉션이 예약됐습니다.<br/>
+이 때문에 시작이나 화면 전환 시 임시 객체를 대량으로 할당한 뒤 유휴 상태가 된 앱은 도달할 수 없는 가비지를 메모리에 계속 보유했습니다.<br/>
+시간 기반 컨트롤러는 할당 속도와 이전 수집 이후 경과 시간을 함께 반영해 수집 주기를 조정합니다.<br/>
+앱이 유휴 상태가 되면 사용되지 않는 힙 메모리를 동시에 회수합니다.<br/>
+픽셀 베타 테스트에서는 메모리 스왑에 소요되는 CPU 시간 감소, 저메모리 앱 종료 감소, 콜드 스타트 감소가 확인됐습니다.<br/>
+코드 변경은 필요하지 않습니다.<br/>
+다만 수동으로 `System.gc()`를 호출하는 코드는 제거하는 것이 좋습니다.<br/>
+`Runtime.totalMemory()`는 이제 힙 성장 한도를 보고하므로, GC 시점을 예측하는 용도로 사용하지 않습니다.<br/>
+
+#### 모든 앱에 적용되는 Lock-free MessageQueue
+Android 17에서는 API 레벨 37 이상을 대상으로 하는 앱에 Lock-free `MessageQueue`가 도입됐습니다.<br/>
+Android 18 Beta 1부터는 기존의 모니터 락 기반 구현이 제거되고, 모든 앱의 `MessageQueue`가 `targetSdkVersion`과 관계없이 Lock-free로 동작합니다.<br/>
+내부 베타 측정에서는 메인 스레드의 락 경합 시간이 15% 감소했고, 앱의 프레임 누락이 4% 감소했습니다.<br/>
+대부분의 앱은 코드 변경 없이 혜택을 받습니다.<br/>
+다만 리플렉션으로 `MessageQueue`의 비공개 필드를 검사하는 코드는 주의가 필요합니다.<br/>
+`mMessages` 같은 필드는 Android 18부터 `null`을 반환합니다.<br/>
+커스텀 메인 스레드 감시 도구나 프레임 모니터는 공개 `Looper` 로깅이나 `ProfilingManager`로 이전합니다.<br/>
+Espresso와 Robolectric 같은 UI 테스트 라이브러리도 최신 버전으로 업데이트합니다.<br/>
+
+#### 값 기반 클래스에 대한 동기화 금지
+ART는 앞으로의 Java 언어와 메모리 레이아웃 최적화를 준비하기 위해, 값 기반 클래스 인스턴스에 대한 모니터 동기화를 허용하지 않습니다.<br/>
+Android 18을 대상으로 실행되는 앱에서 `Integer` 같은 값 기반 클래스에 `synchronized`를 사용하면 런타임 예외가 발생합니다.<br/>
+예외 메시지에는 `java.lang.Integer is not an identity class`와 같은 문구가 포함됩니다.<br/>
+영향을 받는 코드는 다음과 같이 값 기반이 아닌 클래스의 인스턴스를 락으로 사용하도록 변경합니다.<br/>
+
+```java
+// 변경 전
+private Integer lock = new Integer(1);
+
+synchronized (lock) {
+    // ...
+}
+
+// 변경 후
+private final Object lock = new Object();
+
+synchronized (lock) {
+    // ...
+}
+```
+
+`dex2oat`로 APK를 변환하면 로그캣에서 명시적인 동기화 시도를 찾을 수 있습니다.<br/>
+
+```bash
+dex2oat --dex-file=/data/local/tmp/app.apk --oat-file=/data/local/tmp/output.oat
+```
+
+#### Photo Picker 개선
+임베디드 Photo Picker에 새로운 API가 추가됐습니다.<br/>
+`android.widget.photopicker` 패키지의 API로 호스트 앱이 피커 내부의 네비게이션과 사용자 동작을 세밀하게 제어할 수 있습니다.<br/>
+허용된 탭을 `NAV_TAB_PHOTOS`, `NAV_TAB_COLLECTIONS`, `NAV_TAB_SEARCH` 중에서 지정할 수 있습니다.<br/>
+확장 모드에서 네비게이션 바와 검색 바의 표시 여부도 설정할 수 있습니다.<br/>
+미디어 그리드에 인라인 카메라 버튼 타일을 추가하면, 촬영 흐름을 앱 안에서 직접 처리할 수 있습니다.<br/>
+
+```kotlin
+val uiParams = EmbeddedPhotoPickerUiCustomizationParams.Builder()
+    .setNavigationBarVisibleInExpandedMode(true)
+    .setSearchBarVisibleInExpandedMode(false)
+    .build()
+
+val featureInfo = EmbeddedPhotoPickerFeatureInfo.Builder()
+    .setAllowedNavigationTabs(
+        setOf(
+            NavigationTabConstants.NAV_TAB_PHOTOS,
+            NavigationTabConstants.NAV_TAB_COLLECTIONS
+        )
+    )
+    .setEmbeddedUiCustomizationParams(uiParams)
+    .setCameraButtonEnabled(true)
+    .build()
+```
+
+Photo Picker 활동에서 HEIF나 HEIC 사진을 미리 볼 때, 새로운 `Use supported format` 옵션을 사용할 수 있습니다.<br/>
+선택한 이미지를 그 자리에서 JPEG로 변환해 줍니다.<br/>
+변환된 복사본은 기기의 임시 시스템 캐시에 저장되며, 사용자의 원본 갤러리 항목은 변경되지 않습니다.<br/>
+주요 EXIF 메타데이터가 유지되고, 표준 JPEG URI가 앱에 반환됩니다.<br/>
+코드 변경은 필요하지 않습니다.<br/>
+다만 변환은 사진마다 사용자가 선택하는 방식이고, 시간 초과 시 원본 파일로 대체되므로, 앱은 HEIF와 HEIC 입력을 계속 처리해야 합니다.<br/>
+
+#### 암시적 URI 권한 부여 제한
+기존에는 `ACTION_SEND` 인텐트로 `EXTRA_STREAM`에 콘텐츠 URI를 전달하면, 시스템이 수신 앱에 자동으로 읽기 권한을 부여했습니다.<br/>
+`ACTION_IMAGE_CAPTURE` 같은 촬영 인텐트에서는 `EXTRA_OUTPUT`의 URI에 읽기 쓰기 권한이 자동으로 부여됐습니다.<br/>
+Android 18부터는 발신 앱이 API 레벨 38을 대상으로 할 경우, 시스템이 이러한 권한을 자동으로 추가하지 않습니다.<br/>
+Beta 1에서는 아직 강제되지 않습니다.<br/>
+영향을 받는 인텐트는 Android 17부터 제공되는 `StrictMode`의 `detectImplicitUriPermissionGrant()`로 찾을 수 있습니다.<br/>
+발송 인텐트에는 `FLAG_GRANT_READ_URI_PERMISSION`을 추가합니다.<br/>
+촬영 인텐트에는 읽기 권한과 쓰기 권한 플래그를 함께 추가합니다.<br/>
+인텐트를 수신하는 앱은 발신자가 권한을 부여하지 않은 경우도 처리해야 합니다.<br/>
+
+```kotlin
+val sendIntent = Intent(Intent.ACTION_SEND).apply {
+    putExtra(Intent.EXTRA_STREAM, contentUri)
+    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}
+```
+
+#### 기타 변경 사항
+`AppSearch`에는 양자화된 임베딩 벡터를 위한 `EmbeddingVector.QuantizedData`가 추가됐습니다.<br/>
+여러 인증서로 서명된 앱에 스키마 가시성을 부여하는 다중 서명자 `PackageIdentifier`도 추가됐습니다.<br/>
+`Os.posix_fadvise()`가 매니지드 코드에 직접 노출됐습니다.<br/>
+대용량 미디어 파일이나 데이터베이스, 온디바이스 ML 모델 가중치를 다루는 앱은 커널에 파일 접근 패턴을 전달할 수 있습니다.<br/>
+Skia의 PNG 코덱은 C++ `libpng`에서 Rust 구현으로 교체됐습니다.<br/>
+픽셀과 기능 동등성을 유지하면서, 신뢰할 수 없는 이미지 데이터를 렌더링할 때 메모리 손상 취약성에 대한 방어력을 높입니다.<br/>
+ART는 OpenJDK 17의 `sealed` 클래스 제한을 로딩 시점에 검증합니다.<br/>
+검증에 실패한 클래스는 `VerifyError`와 함께 거부됩니다.<br/>
+DEX 코드를 동적으로 로딩하거나, 커스텀 `ClassLoader`를 사용하거나, 테스트에서 Mockito로 `sealed` 클래스를 모킹하는 경우에 영향을 받을 수 있습니다.<br/>
+데스크톱 윈도잉에서는 회전 시 자유형 창의 위치가 비례적으로 조정되고, 분할 레이아웃이 유지됩니다.<br/>
+Health Connect 권한 설정 화면을 앱 안에서 직접 열 수 있습니다.<br/>
+온디바이스 웹 앱 설치 프로그램도 기본적으로 활성화됐습니다.<br/>
+
+### 실무 관점
+MTS 앱은 시세 동기화와 알림 같은 백그라운드 서비스를 사용하므로, 소프트 메모리 제한의 영향을 먼저 확인해야 합니다.<br/>
+백그라운드 작업이 끝난 뒤 `stopSelf()`을 호출하고, 화면이 멈출 때 UI 캐시를 해제하는지 점검합니다.<br/>
+대용량 다운로드는 `WorkManager`나 사용자 개시 데이터 전송 작업으로 옮기는 것을 검토합니다.<br/>
+공유하기와 캡처 인텐트에서 URI 권한 플래그를 명시적으로 추가하는지 확인합니다.<br/>
+Beta 1에서는 아직 강제되지 않지만, Platform Stability 전에 대응을 마치는 것이 좋습니다.<br/>
+`MessageQueue`의 비공개 필드를 리플렉션으로 읽는 내부 모니터링 코드가 있는지 확인합니다.<br/>
+베타 38 SDK로 빌드할 때 빌드 도구 38.0.0 rc1을 사용하면 빌드가 실패합니다.<br/>
+이 경우에는 37.0.2 같은 이전 버전의 빌드 도구를 사용합니다.<br/>
+베타 참여는 테스트용 픽셀 기기나 에뮬레이터로 진행합니다.<br/>
+Android 17 QPR3 베타 기기에서 데이터를 초기화하지 않고 빠져나오려면, Android 18 Beta 1 업데이트를 설치하지 않습니다.<br/>
+[Android 베타 프로그램](https://www.google.com/android/beta)에서 등록을 해제하고, 안정적인 QPR3 공개 릴리스를 기다립니다.<br/>
+
+### 마치며
+Android 18 Beta 1은 메모리와 런타임 개선을 중심으로, 앱이 백그라운드에서 더 오래 따뜻하게 유지되도록 돕습니다.<br/>
+Platform Stability는 2027년 2월이 목표이므로, 지금부터 베타 기기에서 동작을 확인하는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/f71UfvekRHmlieOg5h/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
