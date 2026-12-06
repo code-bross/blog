@@ -1,0 +1,155 @@
+---
+slug: mts-kotlin-250-full-value-class
+title: Kotlin 2.5.0의 Full Value Class 살펴보기
+authors: [way]
+tags: [kotlin, kotlin-250, value-class, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 2일 공개된 [Kotlin 2.5.0](https://blog.jetbrains.com/kotlin/2026/12/kotlin-2-5-0-released/)의 Full Value Class에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+기존의 인라인 Value Class는 하나의 값만 감쌀 수 있었습니다.<br/>
+그래서 여러 프로퍼티를 가진 불변 데이터를 표현하려면 `data class`를 사용해야 했습니다.<br/>
+`data class`는 편리하지만, 인스턴스마다 식별자가 존재하고 객체 생성 비용이 발생합니다.<br/>
+한편 [Jetpack Compose](https://developer.android.com/jetpack/compose)처럼 불변 데이터를 전제로 하는 프레임워크가 늘고 있습니다.<br/>
+불변성이 보장되면 동시성 버그가 크게 줄어듭니다.<br/>
+Full Value Class는 이런 흐름에 대한 Kotlin의 답입니다.<br/>
+여러 개의 프로퍼티를 가진 값을 `data class`처럼 간결하게 선언하면서, 더 강한 안전성을 얻는 것이 목표입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExOWZmY29uMmJkd3JmZHBuZDduN29ocno3N3dnc3p6MzRiOXVvaGZyYiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/6brH8dM3zeMyA/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Full Value Class 살펴보기
+Full Value Class는 현재 Alpha 단계입니다.<br/>
+프로덕션 적용은 아직 권장되지 않으며, 설계가 바뀔 수 있습니다.<br/>
+실험용 프로젝트에서 먼저 시도해 보고 피드백을 보내는 것이 권장됩니다.<br/>
+
+#### 선언 방법과 특징
+선언 문법은 `data class`와 거의 같습니다.<br/>
+`value` 변경자만 앞에 붙이면 됩니다.<br/>
+주 생성자 프로퍼티 개수에는 제한이 없습니다.<br/>
+
+```kotlin
+value class Point(val x: Double, val y: Double)
+
+value class Rectangle(val from: Point, val to: Point) {
+    init {
+        require(from.x != to.x && from.y != to.y) { "직선이 아닌 직사각형이어야 합니다." }
+    }
+}
+```
+
+Value Class의 인스턴스는 주 생성자 프로퍼티만으로 완전히 결정됩니다.<br/>
+그래서 주 생성자 밖에 백킹 필드를 가진 프로퍼티를 추가할 수 없습니다.<br/>
+계산 프로퍼티는 getter로 정의할 수 있습니다.<br/>
+
+```kotlin
+import kotlin.math.sqrt
+
+value class Point(val x: Double, val y: Double) {
+    val length: Double
+        get() = sqrt(x * x + y * y)
+}
+```
+
+컴파일러가 생성하는 코드는 `equals()`와 `hashCode()`, `toString()`뿐입니다.<br/>
+`data class`와 달리 `copy()`와 `componentN()` 함수는 생성되지 않습니다.<br/>
+
+#### 이름 기반 구조 분해
+`copy()`와 `componentN()`이 없지만, 구조 분해는 다른 방식으로 지원됩니다.<br/>
+Kotlin 2.5.0에서는 이름 기반 구조 분해가 `only-syntax` 모드에서 안정화되었습니다.<br/>
+컴파일러가 위치가 아니라 이름으로 프로퍼티를 찾습니다.<br/>
+분해하면서 변수 이름을 바꿀 수도 있습니다.<br/>
+
+```kotlin
+value class Rectangle(val from: Point, val to: Point) {
+    val area: Double
+        get() {
+            // 이름 기반 구조 분해
+            val (x, y) = from
+            // 이름을 바꾸며 구조 분해
+            (val otherX = x, val otherY = y) = to
+            return kotlin.math.abs(x - otherX) * kotlin.math.abs(y - otherY)
+        }
+}
+```
+
+Value Class에서는 이름 기반 구조 분해가 기본으로 활성화됩니다.<br/>
+기존의 위치 기반 구조 분해와 달리, 프로퍼티 순서가 바뀌어도 코드가 깨지지 않습니다.<br/>
+
+#### Gradle에서 활성화하기
+Full Value Class를 사용하려면 컴파일러 옵션을 추가합니다.<br/>
+`compilerOptions` 블록에 `-Xfull-value-classes`를 전달합니다.<br/>
+
+```kotlin
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xfull-value-classes")
+    }
+}
+```
+
+JVM의 Project Valhalla와 연결하려면 추가 옵션이 필요합니다.<br/>
+JDK 28부터 JVM Value Class가 프리뷰 기능으로 제공됩니다.<br/>
+`-Xvalhalla-value-classes` 옵션을 사용하면 Kotlin Value Class가 JVM Value Class로 컴파일됩니다.<br/>
+
+```kotlin
+kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(28))
+    }
+    compilerOptions {
+        freeCompilerArgs.add("-Xfull-value-classes", "-Xvalhalla-value-classes", "-Xjvm-preview")
+    }
+}
+```
+
+Full Value Class 자체는 모든 플랫폼과 JVM 버전에서 동작합니다.<br/>
+Valhalla 연동만 JDK 28 이상이 필요합니다.<br/>
+Android에서는 Value Class 최적화가 R8에 달려 있습니다.<br/>
+
+#### 값 의미론을 지키는 진단
+Value Class에는 식별자가 없습니다.<br/>
+그래서 참조 동등성 연산자 `===`나 동기화 블록과 함께 사용하면 안 됩니다.<br/>
+컴파일러가 이런 실수를 사전에 보고합니다.<br/>
+동등성 검사도 더 엄격하게 만들 수 있습니다.<br/>
+`-Xstrict-equality-for-structural-classes` 옵션을 켜면 서로 다른 타입 간의 `==` 비교에 경고가 발생합니다.<br/>
+예를 들어 `Point`와 `Rectangle`을 비교하면 경고가 나옵니다.<br/>
+이 옵션은 `data class`와 열거형에도 적용되지만, Value Class가 주된 동기입니다.<br/>
+
+#### 앞으로의 일정
+불변 데이터를 갱신하는 더 나은 방법은 아직 준비 중입니다.<br/>
+Copy Properties라는 기능이 최종 설계 단계에 있으며, Kotlin 2.6.0에서 첫 Alpha 버전이 나올 예정입니다.<br/>
+기존 클래스를 Value Class로 옮기는 방법도 마련됩니다.<br/>
+Kotlin 2.5.20부터 라이브러리 작성자는 `@WillBecomeValue` 애노테이션으로 이전 계획을 표시할 수 있습니다.<br/>
+컴파일러와 IDE가 이전 후 깨질 코드를 미리 경고합니다.<br/>
+기존 인라인 Value Class도 정리됩니다.<br/>
+Kotlin 2.5.20부터는 `@JvmInline` 애노테이션 대신 `inline` 변경자를 모든 플랫폼에서 사용할 수 있습니다.<br/>
+
+```kotlin
+inline value class Age(val age: Int) {
+    init { require(age >= 0) }
+}
+```
+
+Full Value Class를 활성화하지 않으면, 모든 Value Class는 여전히 `inline` 변경자나 `@JvmInline` 애노테이션이 필요합니다.<br/>
+
+### 실무 관점
+MTS 프로젝트에 바로 적용하기는 아직 이릅니다.<br/>
+Alpha 단계라 설계 변경이 예상되기 때문입니다.<br/>
+다만 방향성 자체는 실무와 맞닿아 있습니다.<br/>
+금액이나 수량처럼 하나의 값을 감싸는 타입에는 기존 인라인 Value Class를 이미 활용할 수 있습니다.<br/>
+여러 필드를 가진 불변 상태에는 당분간 `data class`를 유지하는 것이 안전합니다.<br/>
+Copy Properties가 안정화되면, 불변 상태 갱신 코드가 훨씬 간결해질 것으로 보입니다.<br/>
+그때를 대비해 상태 모델을 불변으로 설계해 두는 것이 좋습니다.<br/>
+
+### 마치며
+
+Full Value Class는 `data class`의 간결함과 값 타입의 안전성을 함께 가져옵니다.<br/>
+Alpha 단계인 만큼 실험용 프로젝트에서 먼저 확인해 보고, 안정화를 기다리는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExa2JvbWN6d2c4amtwdGhzNG14d2N3ZzlweDMwbWF5NXJmcTdiMno1aiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/26tOZ42Mg6pbTUPHW/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

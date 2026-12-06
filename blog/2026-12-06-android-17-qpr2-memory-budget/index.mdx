@@ -1,0 +1,234 @@
+---
+slug: mts-android-17-qpr2-memory-budget
+title: Android 17 QPR2의 App Memory Budgets와 프로세스 종료 진단 살펴보기
+authors: [way]
+tags: [android, android-17, qpr2, memory-budget, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 3일 공개된 [Android 17 QPR2](https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+QPR은 분기마다 제공되는 플랫폼 릴리스입니다.<br/>
+Android 17 QPR2는 SDK 37.2에 해당하며, Pixel 6a 이후 기기와 에뮬레이터, AOSP에 제공됩니다.<br/>
+이번 릴리스는 `targetSdk` 동작 변경을 포함하지 않습니다.<br/>
+대신 메모리 관리와 프로세스 종료 진단, 화면 끊김 측정 등 앱 품질과 직결되는 기능이 추가되었습니다.<br/>
+장시간 실행되는 MTS 앱에서는 메모리 압박으로 인한 프로세스 종료가 사용자 경험에 직접 영향을 줍니다.<br/>
+그래서 이번 글에서는 메모리 관련 변경을 중심으로 살펴보겠습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOWZmY29uMmJkd3JmZHBuZDduN29ocno3N3dnc3p6MzRiOXVvaGZyYiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/AgrfqPt5AyiTm/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Android 17 QPR2 살펴보기
+QPR2의 핵심 변경은 크게 네 가지입니다.<br/>
+App Memory Budgets, 프로세스 종료 원인 진단, Display Jank 측정, Picture-in-Picture 개선입니다.<br/>
+각 항목을 하나씩 살펴보겠습니다.<br/>
+
+#### App Memory Budgets
+[App Memory Budgets](https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp)는 앱이 선언하는 소프트 메모리 목표치입니다.<br/>
+목표치를 초과해도 프로세스가 바로 종료되지 않습니다.<br/>
+대신 시스템이 해당 앱의 차가운 페이지를 우선 회수합니다.<br/>
+매니페스트에 `<memory-budget>` 요소를 추가해 상태별로 목표를 선언합니다.<br/>
+
+```xml
+<!-- AndroidManifest.xml (release builds only) -->
+<application>
+    <memory-budget
+        android:maxMb="180"
+        android:state="foreground"
+        android:additionalMbPerDensity="16" />
+    <memory-budget
+        android:maxMb="120"
+        android:state="perceptible" />
+    <memory-budget
+        android:maxMb="48"
+        android:state="background" />
+</application>
+```
+
+버짓은 릴리스 빌드에만 적용하는 것이 권장됩니다.<br/>
+최적화되지 않은 디버그 빌드는 메모리를 훨씬 많이 사용하기 때문입니다.<br/>
+고밀도 화면에 맞춰 버짓을 조정할 때는 `android:additionalMbPerDensity`와 `android:additionalBytesPerDisplayPixel` 중 하나만 사용합니다.<br/>
+
+런타임에서는 `MemoryBudgetManager`로 현재 사용량과 상한을 확인합니다.<br/>
+예산 초과 시점에 호출되는 리스너를 등록하면 캐시를 미리 비울 수 있습니다.<br/>
+
+```kotlin
+import android.app.MemoryBudgetManager
+import android.os.Build
+import android.os.HandlerThread
+
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+    Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2
+) {
+    val memoryBudgetManager = context.getSystemService(MemoryBudgetManager::class.java)
+    val cleanupThread = HandlerThread("MemoryBudgetCleanup").apply { start() }
+    val listener = MemoryBudgetManager.OnOverBudgetListener { budgetCeilingBytes ->
+        trimInMemoryCaches(budgetCeilingBytes)
+    }
+    memoryBudgetManager.registerProcessOverBudgetListener(cleanupThread.looper, listener)
+
+    val usageBytes = memoryBudgetManager.processCurrentUsageBytes
+    val ceilingBytes = memoryBudgetManager.processBudgetBytes
+    try {
+        memoryBudgetManager.setProcessBudgetBytes(96L * 1024L * 1024L)
+    } catch (e: IllegalArgumentException) {
+        // 매니페스트나 시스템 상한보다 낮게 설정하면 예외가 발생합니다.
+    }
+}
+```
+
+리스너는 백그라운드 스레드의 `Looper`에 등록합니다.<br/>
+메인 스레드에서 캐시 정리를 수행하면 ANR이 발생할 수 있기 때문입니다.<br/>
+
+#### 프로세스 종료 원인 진단
+Android 17은 시스템이 프로세스를 종료한 이유를 `ApplicationExitInfo`로 제공합니다.<br/>
+QPR2에서는 종료 원인이 두 가지 추가되었습니다.<br/>
+`REASON_MEMORY_LIMITER`는 시스템 Memory Limiter에 의한 종료를 나타냅니다.<br/>
+`REASON_ANOMALY`는 시스템 리소스 이상 규칙 위반에 의한 종료를 나타냅니다.<br/>
+이전에는 Memory Limiter에 의한 종료가 `REASON_OTHER`으로 기록되었습니다.<br/>
+그래서 종료 원인을 구분하려면 `getDescription()`에 포함된 문자열을 확인해야 했습니다.<br/>
+
+```kotlin
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+
+val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+val exitReasons = activityManager.getHistoricalProcessExitReasons(null, 0, 10)
+for (exitInfo in exitReasons) {
+    when (exitInfo.reason) {
+        ApplicationExitInfo.REASON_MEMORY_LIMITER -> {
+            reportMemoryLimiterKill(exitInfo.rss, exitInfo.timestamp)
+        }
+        ApplicationExitInfo.REASON_ANOMALY -> {
+            reportResourceAnomalyKill(exitInfo.description, exitInfo.timestamp)
+        }
+        ApplicationExitInfo.REASON_OTHER -> {
+            if (exitInfo.description?.contains("MemoryLimiter:AnonSwap") == true) {
+                reportMemoryLimiterKill(exitInfo.rss, exitInfo.timestamp)
+            }
+        }
+    }
+}
+```
+
+#### Display Jank 측정
+QPR2에서는 `SurfaceView`와 `SurfaceControl`에 `registerOnJankDataListener()`가 추가되었습니다.<br/>
+게임이나 카메라 프리뷰처럼 직접 화면을 그리는 앱에서 프레임이 실제로 표시된 시점을 확인할 수 있습니다.<br/>
+원하는 표시 시간과 실제 표시 시간을 비교해 끊김을 측정합니다.<br/>
+
+```kotlin
+import android.os.Build
+import android.view.SurfaceControl
+import android.view.SurfaceView
+
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+    Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2
+) {
+    val surfaceView = findViewById<SurfaceView>(R.id.surface_view)
+    surfaceView.registerOnJankDataListener(context.mainExecutor) { jankDataList ->
+        for (jankData in jankDataList) {
+            val desiredTime = jankData.desiredPresentTimeNanos
+            val actualTime = jankData.presentTimeNanos
+            if (actualTime > SurfaceControl.JankData.PRESENTATION_TIME_UNSET &&
+                desiredTime > SurfaceControl.JankData.PRESENTATION_TIME_UNSET &&
+                jankData.jankType != SurfaceControl.JankData.JANK_NONE
+            ) {
+                logRenderJank(jankData.jankType, actualTime - desiredTime)
+            }
+        }
+    }
+}
+```
+
+#### Picture-in-Picture와 배경 블러
+Picture-in-Picture 메뉴가 개편되고, 주요 액션을 돋보이게 지정할 수 있습니다.<br/>
+`setActions(actions, primaryAction)`에 재생·일시정지 같은 주요 `RemoteAction`을 전달합니다.<br/>
+영상 재생 중에는 `setOverlayActions()`로 최대 두 개의 액션을 항상 표시할 수도 있습니다.<br/>
+
+```kotlin
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.graphics.drawable.Icon
+import android.os.Build
+
+val primaryAction = RemoteAction(
+    Icon.createWithResource(context, R.drawable.ic_pause),
+    "Pause",
+    "Pause playback",
+    pausePendingIntent
+)
+val pipBuilder = PictureInPictureParams.Builder()
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+    Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2
+) {
+    pipBuilder.setActions(listOf(prevAction, primaryAction, nextAction), primaryAction)
+    if (maxNumPictureInPictureOverlayActions > 0) {
+        pipBuilder.setOverlayActions(listOf(ctaAction, skipAction), ctaAction)
+    }
+} else {
+    pipBuilder.setActions(listOf(prevAction, primaryAction, nextAction))
+}
+setPictureInPictureParams(pipBuilder.build())
+```
+
+배경 블러도 간편해졌습니다.<br/>
+`RenderNode.setBackdropRenderEffect()`를 사용하면 노드 아래 콘텐츠를 자동으로 블러 처리할 수 있습니다.<br/>
+`SurfaceView`로 영상을 표시하는 앱은 `setBlurRegions()`로 컨트롤 뒤 영역을 블러 처리합니다.<br/>
+
+#### 적용 방법
+새 API를 사용하려면 `compileSdk`를 마이너 API 레벨 2로 설정합니다.<br/>
+`targetSdk`는 37로 유지합니다.<br/>
+
+```kotlin
+// build.gradle.kts
+android {
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+    defaultConfig {
+        targetSdk = 37
+    }
+}
+```
+
+런타임에서 QPR2 API를 호출할 때는 `SDK_INT`를 먼저 확인합니다.<br/>
+`SDK_INT_FULL`만 확인하면 낮은 API 레벨에서 `NoSuchFieldError`가 발생합니다.<br/>
+
+```kotlin
+import android.os.Build
+
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+    if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2) {
+        // Android 17 QPR2 (SDK 37.2) API를 안전하게 호출할 수 있습니다.
+    } else if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1) {
+        // Android 17 QPR1 (SDK 37.1) API를 안전하게 호출할 수 있습니다.
+    }
+}
+```
+
+### 실무 관점
+MTS 앱에 적용한다면 메모리 버짓부터 검토하는 것이 좋습니다.<br/>
+시세 화면과 차트는 이미지를 많이 사용하므로, 백그라운드 전환 시 캐시 정리 기준이 명확해집니다.<br/>
+다만 버짓 값은 실측을 바탕으로 정해야 합니다.<br/>
+너무 낮게 설정하면 시스템이 페이지를 자주 회수해 화면 복귀가 느려집니다.<br/>
+종료 원인 진단은 크래시 리포팅과 함께 검토하면 좋습니다.<br/>
+메모리 부족으로 종료된 사례가 `REASON_MEMORY_LIMITER`로 구분되면 대응 방향이 명확해집니다.<br/>
+한편 QPR2부터는 자기 자신에게 보내는 브로드캐스트의 전달 방식이 바뀝니다.<br/>
+자기 브로드캐스트를 백그라운드 타이머나 유지 수단으로 사용하면 안 됩니다.<br/>
+지속적인 백그라운드 작업은 [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager)를 사용합니다.<br/>
+공유 인텐트에 포함된 URI의 암묵적 권한 부여도 향후 릴리스에서 중단될 예정입니다.<br/>
+디버그 빌드에서 `StrictMode`의 `detectImplicitUriPermissionGrant()`를 켜 두면 미리 확인할 수 있습니다.<br/>
+
+### 마치며
+
+App Memory Budgets를 활용하면 메모리 압박 상황에서 앱이 먼저 대응할 수 있습니다.<br/>
+종료 원인 진단과 함께 사용하면, 메모리 관련 문제를 원인부터 추적할 수 있게 됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOWZmY29uMmJkd3JmZHBuZDduN29ocno3N3dnc3p6MzRiOXVvaGZyYiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Q81NcsY6YxK7jxnr4v/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
