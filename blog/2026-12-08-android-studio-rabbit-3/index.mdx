@@ -1,0 +1,63 @@
+---
+slug: mts-android-studio-rabbit-3
+title: Android Studio Rabbit 3 Stable 살펴보기
+authors: [way]
+tags: [android, android-studio, rabbit-3, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 7일 Stable 채널에 올라온 [Android Studio Rabbit 3](https://developer.android.com/studio/preview/features)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+Rabbit 3은 2026년 10월 말 Canary로 시작해 11월에 두 차례의 릴리스 후보를 거쳤습니다.<br/>
+이번 Stable 승격은 빌드 시스템이 아니라 IDE 안에서 바로 체감되는 기능에 집중되어 있습니다.<br/>
+네 가지 기능 모두 AI 에이전트와 Compose 중심으로, 기존 프로젝트를 바꾸는 과정과 테스트 과정을 돕는 방향입니다.<br/>
+Stable 채널에서는 [Android Gradle Plugin 9.5.0](https://developer.android.com/build/releases/agp-9-5-0-release-notes)과 함께 사용합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/1GTZA4flUzQI0/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Android Studio Rabbit 3 살펴보기
+이번 릴리스의 네 가지 기능은 각자 다른 단계의 작업을 돕습니다.<br/>
+마이그레이션, 에이전트 작업 확인, UI 탐색, 종단 간 테스트로 나누어 살펴보겠습니다.<br/>
+
+#### Views를 Jetpack Compose로 마이그레이션하기
+Rabbit 3은 기존 View 기반 UI를 Jetpack Compose로 옮기는 자동 마이그레이션 도구를 제공합니다.<br/>
+메뉴에서 `AI > Migrate to Compose`를 선택하면 변환을 시작할 수 있습니다.<br/>
+변환은 내장 에이전트나 Bring Your Own Agent로 추가한 에이전트를 이용해 수행됩니다.<br/>
+결과물은 테스트가 가능한 수준의 Compose 코드로 만들어지는 것이 목표입니다.<br/>
+XML 레이아웃이 남아 있는 화면이 있다면, 화면 단위로 하나씩 옮기는 출발점으로 활용할 수 있습니다.<br/>
+
+#### 긴 에이전트 작업의 Progress UI
+에이전트 도구 창에는 오래 걸리는 작업을 위한 Progress UI가 추가되었습니다.<br/>
+작업이 어느 단계에 있는지 IDE 안에서 바로 확인할 수 있습니다.<br/>
+에이전트가 무엇을 하고 있는지 보이지 않던 답답함이 줄어듭니다.<br/>
+긴 마이그레이션이나 리팩터링을 맡길 때 진행 상황을 확인하는 용도로 쓸 수 있습니다.<br/>
+
+#### 코드를 바꾸기 전에 UI 디자인 탐색하기
+에이전트는 이제 샌드박스 안에서 UI를 프로토타이핑할 수 있습니다.<br/>
+프로젝트 파일을 만들거나 바꾸지 않고 Jetpack Compose 프리뷰를 렌더링합니다.<br/>
+디자인 방향을 여러 가지로 비교해 본 뒤, 마음에 드는 방향만 실제 코드로 옮길 수 있습니다.<br/>
+소스 코드에 손대기 전에 화면 구성을 먼저 확인하고 싶을 때 유용합니다.<br/>
+
+#### Agentic Journeys로 종단 간 흐름 테스트하기
+Journeys는 자연어로 설명한 종단 간 사용자 흐름을 AI 에이전트가 직접 실행하는 기능입니다.<br/>
+연결된 기기나 에뮬레이터에서 흐름을 수행하고 통과 여부를 보고합니다.<br/>
+예를 들어 로그인부터 주문 완료까지의 흐름을 문장으로 적으면, 에이전트가 화면을 이동하며 확인합니다.<br/>
+수동으로 반복하던 스모크 테스트를 보조하는 용도로 쓸 수 있습니다.<br/>
+
+### 실무 관점
+MTS처럼 화면이 많은 프로젝트에서는 마이그레이션을 한 번에 적용하지 않는 것이 안전합니다.<br/>
+자주 바뀌지 않는 화면 하나를 먼저 옮겨 변환 품질을 확인한 뒤 범위를 넓히는 방식이 좋습니다.<br/>
+Agentic Journeys는 QA 과정을 대체하는 것이 아니라, 반복 확인을 줄이는 보조 수단으로 두는 것이 좋습니다.<br/>
+업데이트는 기존 설치에서 `Help > Check for Updates`로 받을 수 있습니다.<br/>
+업데이트 전에 작업 중인 브랜치를 정리해 두면 되돌아가야 할 때 부담이 줄어듭니다.<br/>
+
+### 마치며
+Rabbit 3은 마이그레이션과 테스트처럼 손이 많이 가던 작업을 IDE 안에서 돕는 방향으로 나아갔습니다.<br/>
+Compose 전환을 미루고 있었다면, 작은 화면부터 도구를 시험해 보는 계기로 삼을 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/PLscHbw08qQ7qDhpPw/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

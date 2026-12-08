@@ -1,0 +1,154 @@
+---
+slug: mts-profilingmanager-porter
+title: ProfilingManager로 ANR과 메모리 사용량을 줄인 Porter 사례 살펴보기
+authors: [way]
+tags: [android, profilingmanager, performance, anr, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 7일 공개된 [Porter의 ProfilingManager 사례](https://developer.android.com/blog/posts/porter-cut-anrs-memory-use-profiling-manager)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+실제 사용 기기에서만 생기는 메모리 누수와 ANR은 로컬에서 재현하기 어렵습니다.<br/>
+기존에는 크래시 리포트와 성능 대시보드로 원인을 찾기 어려워, 하나의 서드파티 라이브러리 누수를 찾는 데 수 주가 걸리기도 했습니다.<br/>
+[ProfilingManager](https://developer.android.com/topic/performance/tracing/profiling-manager/overview)는 이런 문제를 현장 기기에서 직접 수집한 프로파일로 해결하는 API입니다.<br/>
+인도에서 월 백만 명 이상의 운전 파트너가 사용하는 Porter 앱이 이 API로 얻은 성과를 중심으로 살펴보겠습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/yuQYZc9fGZI8nRZWIh/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### ProfilingManager 살펴보기
+ProfilingManager는 Android 15(API 35)부터 사용할 수 있습니다.<br/>
+앱이 직접 시작과 종료를 제어하는 앱 주도 수집과, 시스템이 이벤트에 반응해 수집하는 트리거 기반 수집이 있습니다.<br/>
+트리거 기반 수집은 Android 16(API 36)부터 지원됩니다.<br/>
+
+#### 수집할 수 있는 프로파일 종류
+수집 대상은 네 가지로 나뉩니다.<br/>
+시스템 트레이스는 끊김과 지연을 진단하는 데 쓰입니다.<br/>
+Java 힙 덤프는 힙의 객체 그래프를 찍어 메모리 누수를 찾는 데 쓰입니다.<br/>
+힙 프로파일은 시간에 따른 네이티브 메모리 할당을 추적합니다.<br/>
+스택 샘플링은 스레드 호출 스택을 주기적으로 모아 CPU 사용을 분석합니다.<br/>
+플랫폼 API 대신 AndroidX Core의 빌더를 이용해 요청을 만들 수도 있습니다.<br/>
+필요한 의존성은 다음과 같습니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.tracing:tracing-ktx:2.0.5")
+    implementation("androidx.core:core:1.19.1")
+}
+```
+
+```kotlin
+// 시스템 트레이스 요청 예시 (AndroidX Core Profiling)
+val stopSignal = CancellationSignal()
+val request = SystemTraceRequestBuilder().apply {
+    setCancellationSignal(stopSignal)
+    setDurationMs(60000)
+}.build()
+val callbackExecutor = Dispatchers.IO.asExecutor()
+val resultCallback = Consumer<ProfilingResult> { result ->
+    if (result.errorCode == ProfilingResult.ERROR_NONE) {
+        // 수집된 프로파일 파일 경로를 전달받아 업로드합니다
+        Log.d("Profiling", "Result file: ${result.resultFilePath}")
+    }
+}
+requestProfiling(context, request, callbackExecutor, resultCallback)
+// 수집이 끝나면 stopSignal.cancel()로 세션을 종료합니다
+```
+
+```kotlin
+// Java 힙 사용량을 주기적으로 확인하는 모니터 예시
+val runtime = Runtime.getRuntime()
+val usedMemory = runtime.totalMemory() - runtime.freeMemory()
+val heapLimit = runtime.maxMemory()
+if (usedMemory > heapLimit * 0.8) {
+    // 임계값을 넘으면 힙 덤프 수집을 요청합니다
+}
+```
+
+#### Porter가 얻은 성과
+Porter는 6월 말과 9월 초의 Android Vitals 수치를 비교해 다음 결과를 얻었습니다.<br/>
+
+| 지표 | 개선율 |
+| --- | --- |
+| P99 메모리 사용량 | -35.5% |
+| 사용자 체감 ANR 비율 | -56.0% |
+| 전체 ANR 비율 | -28.4% |
+| 주간 치명적 OOM 크래시 | -71.5% |
+| 과도한 멈춤 프레임 | -37.3% |
+| 느린 콜드 스타트 | -36.0% |
+
+긴 시간 온라인 상태를 유지하는 운전 파트너 앱 특성상, 서서히 쌓이는 메모리 증가가 ANR과 OOM으로 이어지고 있었습니다.<br/>
+수치가 보여주듯 메모리 문제를 잡자 안정성과 반응성이 함께 좋아졌습니다.<br/>
+
+#### 앱 주도 캡처로 누수를 잡는 방법
+Porter는 Java 힙 사용량을 10초에서 15초 간격으로 확인하는 모니터를 두었습니다.<br/>
+사용량이 임계값을 계속 넘으면 앱이 직접 힙 덤프 수집을 요청합니다.<br/>
+이 방식으로 잡은 누수 덕분에 P99 메모리 사용량이 220MB 줄었습니다.<br/>
+해제되지 않은 `Activity`와 `MapView`, `WebView` 인스턴스가 네이티브 할당까지 붙잡고 있었기 때문입니다.<br/>
+UI 여정별 시스템 트레이스도 함께 수집해, CPU 사용이 높은 화면을 구간 단위로 추적했습니다.<br/>
+
+#### Porter가 발견한 누수 세 가지
+첫 번째는 취소되지 않은 위치 요청이 `MainActivity` 25개를 동시에 살려 둔 문제였습니다.<br/>
+일회성 위치 요청을 `suspendCancellableCoroutine`으로 감쌌는데, 취소 토큰이 취소를 요청하지 않는 구현이었습니다.<br/>
+코루틴이 취소되거나 시간 초과가 되어도 GMS 작업이 남아 리스너가 Activity를 붙잡고 있었습니다.<br/>
+`CancellationTokenSource`를 쓰고 코루틴 취소 시 토큰을 함께 취소하도록 고쳤습니다.<br/>
+
+```kotlin
+// 수정 전: 취소를 요청하지 않는 토큰
+suspendCancellableCoroutine { continuation ->
+    val cancellationToken = object : CancellationToken() {
+        override fun onCanceledRequested(listener: OnTokenCanceledListener) = this
+        override fun isCancellationRequested() = false
+    }
+    fusedLocationProviderClient.getCurrentLocation(
+        Priority.PRIORITY_HIGH_ACCURACY,
+        cancellationToken,
+    )
+}
+```
+
+```kotlin
+// 수정 후: 코루틴 취소와 토큰 취소를 연결
+suspendCancellableCoroutine<Location?> { continuation ->
+    val tokenSource = CancellationTokenSource()
+    continuation.invokeOnCancellation { tokenSource.cancel() }
+    fusedLocationProviderClient
+        .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
+        .addOnSuccessListener { location ->
+            if (continuation.isActive) continuation.resume(location)
+        }
+        .addOnFailureListener { error ->
+            if (continuation.isActive) continuation.resumeWithException(error)
+        }
+}
+```
+
+두 번째는 서드파티 SDK 워커가 초기화에 실패할 때마다 `WorkManager`로 0초 지연 재등록을 반복한 문제였습니다.<br/>
+10시간에서 12시간 동안 수백만 개의 내부 객체가 생겨 Java 힙의 65% 가까이를 차지했습니다.<br/>
+초기화 검사를 고치고 실패한 워커를 명시적으로 취소해 해결했습니다.<br/>
+세 번째는 WebView 안에 들어 있던 4.5MB짜리 반복 GIF였습니다.<br/>
+이 에셋이 저사양 기기의 CPU 렌더링을 포화시켜 해당 흐름에서 80%에 가까운 프레임이 끊겼습니다.<br/>
+최적화된 웹 그래픽으로 교체해 끊김을 줄였습니다.<br/>
+
+#### 업로드 안전장치
+수집한 프로파일은 기기에서 gzip으로 압축해 크기를 3.5배에서 4배 줄인 뒤 업로드했습니다.<br/>
+업로드는 `WorkManager`로 미터링되지 않은 Wi-Fi 연결일 때만 수행했습니다.<br/>
+서버 설정으로 일일 수집 상한과 쿨다운, 원격 킬 스위치를 함께 운영했습니다.<br/>
+수집 전에 그림자 모드로 파일 크기와 빈도를 먼저 검증해 데이터 양을 확인했습니다.<br/>
+
+### 실무 관점
+MTS도 사용자가 장시간 켜 두는 앱이라, 서서히 쌓이는 메모리 증가는 같은 방식으로 점검할 가치가 있습니다.<br/>
+다만 앱 전체에 넓게 프로파일링을 켜는 방식은 권장되지 않습니다.<br/>
+플랫폼 수집에는 속도 제한이 있어, 먼저 Android Vitals로 가설을 세우고 위험한 흐름만 노려 수집하는 것이 좋습니다.<br/>
+수집한 메타데이터에는 기기 사양과 OS 버전, 흐름 식별자만 담고 개인정보는 담지 않는 것이 원칙입니다.<br/>
+수집 기능을 켜기 전에는 Porter처럼 업로드 안전장치를 먼저 갖추는 것이 안전합니다.<br/>
+
+### 마치며
+Porter 사례는 현장 데이터가 있어야 잡을 수 있는 누수가 있다는 점을 보여줍니다.<br/>
+재현이 어려운 ANR과 OOM이 반복된다면, ProfilingManager를 작은 범위부터 시험해 볼 만합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/42wQXwITfQbDGKqUP7/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
