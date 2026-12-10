@@ -1,0 +1,127 @@
+---
+slug: mts-swift-export-beta
+title: Kotlin 2.5.0의 Swift Export Beta 살펴보기
+authors: [way]
+tags: [kotlin, kotlin-multiplatform, swift-export, kmp, ios]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 9일에 공개된 [Swift Export Goes Beta](https://blog.jetbrains.com/kotlin/2026/12/swift-export-goes-beta/)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+Kotlin Multiplatform 프로젝트의 공유 코드를 iOS에서 사용하려면 지금까지 Objective-C 프레임워크를 거쳤습니다.<br/>
+Swift 코드에서는 타입 캐스트가 필요했고, `sealed class`를 처리할 때는 `default` 분기를 빼놓을 수 없었으며, `Flow`를 사용하려면 별도의 래퍼나 커뮤니티 라이브러리가 필요했습니다.<br/>
+[Swift Export](https://kotlinlang.org/docs/native-swift-export-setup.html)는 공유 코드를 Objective-C 없이 Swift API로 바로 노출하는 기능입니다.<br/>
+Kotlin 2.5.0에서 Beta가 되면서 JetBrains는 실제 프로젝트, 프로덕션 앱 포함, 에 사용할 수 있는 단계라고 설명했습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExd3ZhdnRkY2s1bHBoNXZhZ3YyYnh5bjA1OWFqcW5kaGYwaWJoeTU4ZyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oKHWmWYMWKLqihabm/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Swift Export Beta 살펴보기
+Swift Export는 공유 Kotlin 코드가 iOS 개발자에게 Swift 코드처럼 보이게 만듭니다.<br/>
+각 Gradle 프로젝트는 별도의 Swift 모듈로 내보내지며, 선언 이름도 예측 가능한 형태가 됩니다.<br/>
+
+#### suspend 함수와 Flow 사용하기
+`suspend` 함수는 Swift에서 `try await`로 호출하고, `Flow`는 타입이 유지되는 `AsyncSequence`로 읽습니다.<br/>
+다음은 로딩 상태를 `Flow`로 노출하는 공유 코드입니다.<br/>
+
+```kotlin
+sealed class LoadingState {
+    object Loading : LoadingState()
+    class Success(val data: String) : LoadingState()
+    class Error(val message: String) : LoadingState()
+}
+
+fun loadingStates(): Flow<LoadingState> = // ...
+```
+
+iOS 앱에서는 다음과 같이 사용합니다.<br/>
+
+```swift
+import Shared
+
+for try await state in loadingStates().asAsyncSequence() {
+    switch state.sealedType() {
+    case .loading: showProgress()
+    case .success(let success): show(success.value.data)
+    case .error(let error): show(error.value.message)
+    }
+}
+```
+
+`sealedType()`은 서브클래스마다 하나의 케이스를 가진 Swift 열거형을 반환합니다.<br/>
+`switch`에 `default` 분기가 필요 없고, Kotlin에 상태가 추가되면 Swift 컴파일러가 경고를 냅니다.<br/>
+Swift 태스크를 취소하면 Kotlin 코루틴도 함께 취소됩니다.<br/>
+
+#### Swift 타입과 옵셔널로 호출하기
+Kotlin의 `Int?`는 `KotlinInt` 래퍼가 아니라 `Int32?`가 됩니다.<br/>
+최상위 함수는 파일 이름 접두사 없이 호출합니다.<br/>
+`sealed class`와 인터페이스는 빠짐없이 처리하는 `switch`로 다루고, Kotlin 열거형 클래스는 Swift 열거형으로 사용합니다.<br/>
+Kotlin 인터페이스를 Swift에서 구현하거나, `open` Kotlin 클래스를 Swift에서 상속할 수도 있습니다.<br/>
+`UIViewController` 같은 Foundation과 UIKit 타입도 공유 API에 포함할 수 있습니다.<br/>
+
+#### 새 Gradle DSL로 설정하기
+Kotlin 2.5.0에서는 `export { swift {} }`라는 새 DSL을 사용합니다.<br/>
+이전의 `swiftExport {}` 블록은 Deprecated가 되었고, `flattenPackage`는 `rootPackage`로 바뀌었습니다.<br/>
+공유 모듈의 `build.gradle.kts`는 다음과 같이 작성합니다.<br/>
+
+```kotlin
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
+
+kotlin {
+    iosArm64()
+    iosSimulatorArm64()
+    export {
+        @OptIn(ExperimentalSwiftExportDsl::class)
+        swift {
+            // Swift 모듈 이름을 지정합니다
+            moduleName = "Shared"
+            // 패키지 접두사를 제거하는 규칙을 지정합니다
+            rootPackage = "com.example.shared"
+            // Xcode 연동을 활성화합니다
+            xcodeIntegration {
+                configure(project(":models")) {
+                    moduleName = "Models"
+                    rootPackage = "com.example.models"
+                }
+            }
+        }
+    }
+}
+```
+
+Xcode에 연결하는 방법은 두 가지입니다.<br/>
+직접 연동은 Xcode가 빌드 단계로 Gradle을 실행하는 방식이며, 일반적인 KMP 프로젝트 설정에 가장 가깝습니다.<br/>
+Swift 패키지 생성은 Gradle 태스크가 독립적인 Swift 패키지를 만들어 내고, iOS 앱이 이를 일반 패키지 의존성으로 추가하는 방식입니다.<br/>
+Swift 패키지 생성은 Kotlin 2.5.0에서 SwiftPM import를 사용하는 프로젝트에서는 아직 사용할 수 없으며, Kotlin 2.5.20에서 지원될 예정입니다.<br/>
+사용 조건은 Kotlin 2.5.0, Xcode 16 이상, iOS 18 이상 배포 타깃입니다.<br/>
+CocoaPods 연동은 지원하지 않으므로, 사용 중인 프로젝트는 먼저 Swift 패키지나 직접 연동으로 옮겨야 합니다.<br/>
+
+#### Beta에서 아직 주의할 점
+가장 큰 제한은 제네릭입니다.<br/>
+Swift Export는 Kotlin의 타입 파라미터를 지우므로, 직접 정의한 제네릭 타입의 값은 Swift에서 캐스트가 필요합니다.<br/>
+일부 제네릭 시그니처는 아예 내보내지지 않습니다.<br/>
+다만 `Flow<T>`와 읽기 전용 `List`, `Set`, `Map`은 원소 타입을 유지합니다.<br/>
+실무적으로는 제네릭이 없는 타입이나 타입이 지정된 래퍼를 Kotlin에서 노출하는 방법이 안내되어 있습니다.<br/>
+제네릭 Kotlin 클래스를 Swift에서 상속하거나 제네릭 Kotlin 인터페이스를 구현하면 현재 런타임에 충돌이 발생하므로 피해야 합니다.<br/>
+`List`를 구현한 커스텀 컬렉션 클래스는 Swift 배열로 내보내지지 않으며, `sealed` 계층 안에 있는 `enum class`는 생성된 Swift 코드가 현재 컴파일되지 않습니다.<br/>
+`Type`이라는 이름의 중첩 타입도 Swift 예약어와 겹치므로 `@ObjCName`으로 다른 이름을 지정해야 합니다.<br/>
+기본 인자값과 가변 컬렉션 같은 일부 구조도 Kotlin API 쪽 변경이 필요합니다.<br/>
+자세한 항목은 [마이그레이션 가이드](https://kotlinlang.org/docs/native-swift-export-migration-guide.html)에 정리되어 있습니다.<br/>
+
+### 실무 관점
+국내 MTS는 Android 앱이 중심이라 Swift Export를 당장 적용할 일은 많지 않습니다.<br/>
+다만 공유 로직을 iOS까지 넓히는 KMP 도입을 검토한다면, Objective-C 프레임워크 대신 Swift Export가 기준이 됩니다.<br/>
+Beta는 프로덕션 사용이 가능하다는 단계이지만, DSL에는 아직 `@OptIn(ExperimentalSwiftExportDsl::class)`이 필요하고 설계 변경 가능성도 남아 있습니다.<br/>
+마이그레이션 전에는 내보낼 Kotlin API에 제네릭이 얼마나 쓰이는지 먼저 확인하는 것이 좋습니다.<br/>
+커뮤니티 라이브러리인 SKIE나 KMP-NativeCoroutines를 쓰고 있다면, 마이그레이션 가이드에 두 라이브러리에서 옮겨오는 경로가 정리되어 있습니다.<br/>
+KMP-NativeCoroutines에는 기존 호출 부위를 유지하면서 옮길 수 있는 호환 모드도 있습니다.<br/>
+
+### 마치며
+Swift Export Beta는 공유 Kotlin 코드를 Swift 개발자에게 자연스러운 API로 바꿔줍니다.<br/>
+제네릭 제한만 확인하면, KMP 프로젝트의 iOS 연동 방식을 정리할 좋은 시점입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbmxlOWpwbW9ic256aXh3ODd4Y3B4NjR2YzdxcWs1Y2J2c2RxZ3Q1NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/111ebonMs90YLu/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

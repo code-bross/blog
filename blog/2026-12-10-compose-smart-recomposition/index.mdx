@@ -1,0 +1,98 @@
+---
+slug: mts-compose-smart-recomposition
+title: Jetpack Compose의 스마트 리컴포지션 살펴보기
+authors: [way]
+tags: [android, jetpack-compose, compose-performance, recomposition]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+Compose 화면의 불필요한 리컴포지션을 줄이는 두 가지 방법에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+Compose는 프레임을 Composition, Layout, Drawing의 세 단계로 그립니다.<br/>
+상태를 읽은 단계가 어디인지에 따라, 상태가 바뀔 때 다시 실행되는 단계가 달라집니다.<br/>
+Composition 단계에서 상태를 읽으면 그 서브트리의 리컴포지션이 일어나고, Layout 단계에서 읽으면 레이아웃만, Drawing 단계에서 읽으면 그리기만 다시 실행됩니다.<br/>
+스크롤 위치나 애니메이션 값처럼 매 프레임 바뀌는 상태를 Composition 단계에서 읽으면, 화면이 매 프레임 리컴포지션됩니다.<br/>
+공식 문서의 [Compose 성능 모범 사례](https://developer.android.com/develop/ui/compose/performance/bestpractices)에는 이 문제를 줄이는 두 가지 방법이 정리되어 있습니다.<br/>
+빠르게 바뀌는 상태를 필요한 값으로 바꾸는 방법과, 상태 읽기를 최대한 늦추는 방법입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExaWdoZW5rM3FzMTU2Zml3ZzNtNGcyNnNqbXNtcnN4ajh3NDc1MGlqMCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3oKIPzVXlzxhAWamNW/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 스마트 리컴포지션 살펴보기
+두 방법은 목적이 다릅니다.<br/>
+하나는 자주 바뀌는 값을 드물게 바뀌는 값으로 바꾸는 것이고, 다른 하나는 상태 읽기를 실제 사용 지점까지 미루는 것입니다.<br/>
+
+#### 파생 상태로 리컴포지션 횟수 줄이기
+스크롤 위치가 1픽셀씩 바뀌어도, 화면이 알아야 하는 것은 "최상단에서 벗어났는지" 같은 결과값인 경우가 많습니다.<br/>
+이럴 때는 `derivedStateOf`로 결과값만 관찰하면 됩니다.<br/>
+다음은 목록이 최상단에서 벗어났을 때만 "위로 이동" 버튼을 보여주는 예시입니다.<br/>
+
+```kotlin
+@Composable
+fun MessageList(listState: LazyListState) {
+    val showButton by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0
+        }
+    }
+
+    Box {
+        LazyColumn(state = listState) {
+            // ...
+        }
+        if (showButton) {
+            ScrollToTopButton()
+        }
+    }
+}
+```
+
+스크롤 오프셋이 매 프레임 바뀌어도 `firstVisibleItemIndex > 0`의 결과는 그대로입니다.<br/>
+결과가 바뀌지 않으면 리컴포지션이 일어나지 않으므로, 버튼 표시 여부를 판단하는 비용이 크게 줄어듭니다.<br/>
+Compose Runtime 1.13 이상에서는 같은 목적의 `computedStateOf`를 사용할 수 있습니다.<br/>
+공식 문서는 Compose 버전과 계산 비용에 따라 적절한 파생 상태 방식을 선택하라고 안내합니다.<br/>
+
+#### 상태 읽기를 최대한 늦추기
+상태를 컴포저블 본문에서 바로 읽으면, 그 컴포저블이 속한 리컴포지션 스코프 전체가 무효화됩니다.<br/>
+람다 형태의 모디파이어 안에서 읽으면, 읽기가 실제 사용 시점까지 미뤄집니다.<br/>
+다음은 스크롤에 따라 제목의 투명도를 바꾸는 예시입니다.<br/>
+
+```kotlin
+@Composable
+fun CollapsingTitle(scrollState: ScrollState) {
+    Text(
+        text = "상세 화면",
+        modifier = Modifier.graphicsLayer {
+            alpha = 1f - (scrollState.value / 1000f).coerceIn(0f, 1f)
+        }
+    )
+}
+```
+
+`graphicsLayer`의 람다는 그리기 단계에서 실행되므로, 스크롤 값이 바뀌어도 리컴포지션이 일어나지 않습니다.<br/>
+같은 원리로 `Modifier.offset { }`은 레이아웃 단계에서, `Modifier.drawBehind { }`는 그리기 단계에서 상태를 읽습니다.<br/>
+반대로 상태 읽기가 어떤 컴포저블을 보여줄지 결정한다면, 람다 모디파이어로는 처리할 수 없습니다.<br/>
+이 경우에는 파생 상태를 사용해 결과값만 관찰하는 것이 맞습니다.<br/>
+
+#### 먼저 측정하고 적용하기
+두 방법을 적용하기 전에는 Layout Inspector로 리컴포지션 횟수를 먼저 확인하는 것이 좋습니다.<br/>
+횟수가 계속 올라가는 노드 중, 내용이 바뀌지 않는데 다시 그려지는 노드가 수정 대상입니다.<br/>
+수정 후에는 같은 화면을 다시 측정해 횟수가 줄었는지 확인합니다.<br/>
+릴리스 빌드로 측정하는 것이 정확하며, 디버그 빌드는 해석 실행이라 비용이 다르게 보일 수 있습니다.<br/>
+
+### 실무 관점
+MTS 화면에는 스크롤이 긴 목록과 차트 화면이 많습니다.<br/>
+스크롤에 따라 바뀌는 헤더 효과나 "위로 이동" 버튼에는 이 두 방법이 바로 적용됩니다.<br/>
+버튼 클릭이나 다이얼로그 열기처럼 드물게 바뀌는 상태에는 적용할 필요가 없습니다.<br/>
+람다 모디파이어로 옮길 때는 `padding`처럼 람다 형태가 없는 모디파이어가 있다는 점도 확인해야 합니다.<br/>
+이 경우에는 `Modifier.offset { }`이나 `Modifier.layout { }`로 같은 효과를 내는 방법을 검토합니다.<br/>
+
+### 마치며
+파생 상태는 자주 바뀌는 값을 필요한 결과값으로 바꾸고, 상태 읽기 미루기는 읽기를 실제 사용 지점까지 늦춥니다.<br/>
+두 방법을 함께 쓰면 스크롤이 많은 화면의 리컴포지션을 크게 줄일 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbmxlOWpwbW9ic256aXh3ODd4Y3B4NjR2YzdxcWs1Y2J2c2RxZ3Q1NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Q81NcsY6YxK7jxnr4v/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
