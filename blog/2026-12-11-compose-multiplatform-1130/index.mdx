@@ -1,0 +1,117 @@
+---
+slug: mts-compose-multiplatform-1130
+title: Compose Multiplatform 1.13.0 살펴보기
+authors: [way]
+tags: [android, compose-multiplatform, kotlin-multiplatform, compose, ios, desktop, web, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 1일에 공개된 [Compose Multiplatform 1.13.0](https://blog.jetbrains.com/kotlin/2026/12/compose-multiplatform-1-13-0/)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Compose Multiplatform은 하나의 Compose 코드베이스로 Android, iOS, 데스크톱, 웹을 만드는 기술입니다.<br/>
+MTS처럼 화면이 많은 앱에서는 플랫폼별로 따로 화면을 만들지 않고 공유하는 것이 큰 장점이 됩니다.<br/>
+1.13.0은 iOS 임베드 뷰의 크기 맞춤, 웹의 WebGL 연동, 데스크톱 시작 속도 개선을 담고 있습니다.<br/>
+또한 Jetpack Compose 1.13의 변경도 함께 포함하고 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/1iwg504Ci9m2WpThKJ/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Compose Multiplatform 1.13.0 살펴보기
+
+이번 릴리스의 하이라이트는 네 가지입니다.<br/>
+iOS의 콘텐츠 기반 크기 맞춤, iOS 비밀번호 저장·자동완성, 웹의 WebGL 연동, 데스크톱의 AppCDS와 AOT 시작 속도 개선입니다.<br/>
+
+#### iOS의 콘텐츠 기반 크기 맞춤
+
+SwiftUI나 UIKit 레이아웃에 임베드한 Compose 뷰가 이제 콘텐츠에 맞는 선호 크기를 보고할 수 있습니다.<br/>
+네이티브 컨테이너가 Compose 콘텐츠에 맞춰 크기를 조정하므로, 고정 높이를 지정하지 않아도 됩니다.<br/>
+줄 바꿈되는 텍스트나 펼쳐지는 컨트롤처럼 높이가 변하는 콘텐츠에서 특히 유용합니다.<br/>
+기본 전략은 `PreferredSizeReportingStrategy.SizeThatFits`입니다.<br/>
+SwiftUI에서는 iOS 16 이상에서 이 기본값을 그대로 사용하면 됩니다.<br/>
+그보다 낮은 iOS 버전에서는 `PreferredSizeReportingStrategy.IntrinsicContentSize`를 사용하고 크기 제안을 직접 전달합니다.<br/>
+
+#### iOS 비밀번호 저장과 자동완성
+
+iOS에서 Compose 텍스트 필드에 네이티브 저장 프롬프트를 표시할 수 있게 되었습니다.<br/>
+사용자 이름과 비밀번호 필드를 함께 화면에 두면 iOS가 로그인 폼으로 인식해 저장과 자동완성을 제공합니다.<br/>
+
+```kotlin
+val email = rememberTextFieldState()
+val password = rememberTextFieldState()
+
+Column {
+    TextField(state = email)
+    SecureTextField(state = password)
+}
+```
+
+상태 기반 `TextField`와 `SecureTextField`를 사용하는 형태입니다.<br/>
+로그인 화면을 Compose로 만드는 경우 네이티브와 같은 경험을 제공할 수 있습니다.<br/>
+
+#### 웹의 WebGL 연동
+
+실험적인 WebGL API가 추가되어, Compose UI 옆에 WebGL 그래픽을 표시할 수 있게 되었습니다.<br/>
+`WebGLRenderTarget`은 Compose와 공유하는 WebGL 컨텍스트로 텍스처에 그림을 그리는 대상입니다.<br/>
+three.js 같은 자바스크립트 렌더러의 결과물을 Compose 화면 안에 그대로 보여줄 수 있습니다.<br/>
+커스텀 셰이더 효과나 애니메이션, 3차원 장면을 웹 앱에 넣을 때 활용할 수 있습니다.<br/>
+웹에서는 시스템 윈도우 인셋도 표준 `WindowInsets` API로 지원하게 되었습니다.<br/>
+
+```kotlin
+ComposeViewport(configure = { enableBrowserWindowInsets = true }) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Text("Content within the safe drawing area")
+    }
+}
+```
+
+엣지 투 엣지로 그리면서 디스플레이 컷아웃과 온스크린 키보드를 고려할 수 있습니다.<br/>
+
+#### 데스크톱 시작 속도 개선
+
+데스크톱 앱은 이제 AppCDS와 AOT 캐싱으로 시작 속도를 높일 수 있습니다.<br/>
+작은 데모 앱 기준 `AotPrebuild` 모드에서 콜드 스타트가 최대 4.8배 빨라졌습니다.<br/>
+macOS M1 Ultra에서는 2,017밀리초에서 424밀리초로, Windows에서는 1,356밀리초에서 650밀리초로 줄었습니다.<br/>
+설정은 `build.gradle.kts`의 `aot {}` 블록에서 합니다.<br/>
+
+```kotlin
+import org.jetbrains.compose.desktop.application.dsl.AotMode
+
+compose.desktop {
+    application {
+        buildTypes.release.aot {
+            mode = AotMode.AotPrebuild
+        }
+    }
+}
+```
+
+AOT 시작 속도 최적화에는 최신 JetBrains Runtime 25 사용이 권장됩니다.<br/>
+웹 배포 크기도 줄었습니다.<br/>
+`skiko.wasm` 런타임이 복사본당 8.6MB에서 7.4MB로 작아졌습니다.<br/>
+
+#### 안정화된 API와 포함된 변경
+
+이전에 실험 단계였던 몇 가지 API가 안정화되었습니다.<br/>
+iOS의 `ComposeUIView()` 생성과 설정, 웹의 `ComposeViewport()` 설정, 웹 리소스 사전 로딩 `preload` API가 대상입니다.<br/>
+Jetpack Compose 1.13의 변경도 함께 포함됩니다.<br/>
+상태 기반 `BasicTextField`로의 이동과 `FlexBox`, `Grid`, `LazyLayoutCacheWindow` API의 안정화가 그 내용입니다.<br/>
+Material3 1.5.0, Lifecycle 2.11.0, Navigation3 1.2.0이 함께 제공됩니다.<br/>
+
+### 실무 관점
+
+MTS를 KMP로 확장한다면 iOS 크기 맞춤이 가장 먼저 체감되는 변경입니다.<br/>
+하이브리드 화면에서 Compose 뷰 높이를 고정값으로 지정하던 방식 대신 콘텐츠 기반 크기를 쓸 수 있습니다.<br/>
+데스크톱 내부 도구를 만든다면 AOT 설정 한 줄로 시작 속도를 크게 줄일 수 있습니다.<br/>
+다만 WebGL 연동은 아직 실험 단계이므로, 프로덕션 적용 전에 API 변경 가능성을 확인하는 것이 좋습니다.<br/>
+
+### 마치며
+
+1.13.0은 iOS 임베드 뷰의 크기 맞춤과 데스크톱 AOT 시작 속도 개선으로 멀티플랫폼 개발의 실용성을 높였습니다.<br/>
+웹의 WebGL 연동과 안정화된 설정 API까지 더하면, Compose Multiplatform은 한 단계 더 쓸 만해졌습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/xpmsky1OahYcR6gbtO/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
