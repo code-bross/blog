@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkmy_tech_blog=globalThis.webpackChunkmy_tech_blog||[]).push([[90646],{13055:e=>{e.exports=JSON.parse('{"metadata":{"permalink":"/blog/market/page/18","page":18,"postsPerPage":10,"totalPages":19,"totalCount":188,"previousPage":"/blog/market/page/17","nextPage":"/blog/market/page/19","blogDescription":"Blog","blogTitle":"Blog"}}')}}]);
