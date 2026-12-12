@@ -1,0 +1,125 @@
+---
+slug: mts-adk-kotlin-20-graph-workflows
+title: ADK for Kotlin 2.0의 그래프 워크플로 살펴보기
+authors: [way]
+tags: [android, kotlin, adk, ai-agent, workflow, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+
+최근 공개된 ADK for Kotlin 2.0에 대해 설명해드리겠습니다.<br/>
+2026년 12월 9일 Google Developers Blog에 [ADK for Kotlin 2.0](https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/)이 발표되었습니다.<br/>
+
+### 배경
+
+기존의 멀티 에이전트 구성은 모델이 다음에 호출할 하위 에이전트를 판단하는 방식에 가깝습니다.<br/>
+자유로운 위임에는 적합하지만, 반드시 지켜야 하는 업무 규칙이나 승인 절차까지 모델의 판단에 맡기기는 어렵습니다.<br/>
+ADK for Kotlin 2.0은 이 지점을 그래프 기반 워크플로로 보완합니다.<br/>
+에이전트와 일반 Kotlin 함수, 도구 호출을 노드로 연결하고, 분기와 재시도, 사람의 승인 지점을 코드로 명시할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/yKiBc7zulXaAcAJpxg/giphy.gif" alt="Workflow" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### ADK for Kotlin 2.0 살펴보기
+
+#### 모든 단계를 노드로 구성하기
+
+`LlmAgent`와 `Workflow`가 모두 노드로 취급되므로, 에이전트와 결정적인 업무 로직을 하나의 그래프 안에 섞어 배치할 수 있습니다.<br/>
+타입이 지정된 함수 노드는 앞 단계의 출력을 다음 단계의 입력으로 직접 전달합니다.<br/>
+중간 값을 세션 상태에 넣어 주고받는 코드를 줄일 수 있다는 점이 실무에서 중요합니다.<br/>
+
+```kotlin
+val normalizeInquiry = node<String, String>(
+    name = "normalize_inquiry",
+) { context, input ->
+    input.trim()
+}
+
+val inquiryWorkflow = workflow("inquiry") {
+    Start then normalizeInquiry then classifyInquiry
+}
+```
+
+#### ClassifierNode로 분기하기
+
+`ClassifierNode`는 모델의 분류 결과를 정해진 선택지 중 하나로 받아 다음 노드를 결정합니다.<br/>
+여러 갈래로 나누는 `Choice`와, 확률 임계값으로 판단하는 `Binary` 방식을 제공합니다.<br/>
+모델이 생성한 자유 형식 문장을 직접 파싱하지 않아도 되므로 분기 조건이 코드에 그대로 드러납니다.<br/>
+
+```kotlin
+val triage = ClassifierNode(
+    name = "triage",
+    classifier = classifier,
+    question = Choice(
+        instructions = "문의 유형을 선택해 주세요.",
+        criteria = mapOf(
+            "account" to "계좌와 인증 관련 문의",
+            "order" to "주문과 체결 관련 문의",
+            "general" to "그 밖의 문의",
+        ),
+    ),
+    answerKey = "triage_answer",
+)
+
+val supportWorkflow = workflow("support") {
+    chain(Start, normalizeInquiry, triage).route {
+        on("account") then accountAgent
+        on("order") then orderAgent
+        on("general") then generalAgent
+    }
+}
+```
+
+#### 병렬 실행과 합류 지점
+
+서로 의존하지 않는 검사는 병렬로 실행하고, `JoinNode`에서 모든 결과가 모인 뒤 다음 단계로 진행할 수 있습니다.<br/>
+중첩 워크플로와 반복 경로도 지원하므로, 복잡한 처리 순서를 작은 그래프 단위로 나누어 관리할 수 있습니다.<br/>
+실행은 Kotlin Coroutines 기반으로 동작하며, 노드 안에서 진행 상황을 스트리밍으로 내보낼 수도 있습니다.<br/>
+
+#### 재시도와 승인 체크포인트
+
+노드마다 `NodeConfig`를 붙여 타임아웃과 지수 백오프 재시도를 선언할 수 있습니다.<br/>
+사람의 확인이 필요한 지점에서는 `requestInput()`으로 워크플로를 멈추고, 답변이 도착하면 체크포인트부터 이어서 실행합니다.<br/>
+
+```kotlin
+val fetchStatus = node<String, String>(
+    name = "fetch_status",
+    config = NodeConfig(
+        retryConfig = RetryConfig(
+            maxAttempts = 3,
+            initialDelay = 1.seconds,
+        ),
+    ),
+) { context, inquiryId ->
+    loadStatus(inquiryId)
+}
+```
+
+#### Android에서의 위치
+
+Android에서는 ML Kit GenAI의 에이전트 API가 내부적으로 ADK Kotlin을 감싸는 고수준 경로를 제공합니다.<br/>
+온디바이스와 클라우드 모델을 함께 라우팅하거나 복잡한 멀티 에이전트 구성이 필요하면 ADK를 직접 사용하는 방식이 맞습니다.<br/>
+의존성은 다음과 같이 추가합니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("com.google.adk:google-adk-kotlin-core:2.0.0")
+    ksp("com.google.adk:google-adk-kotlin-processor:2.0.0")
+}
+```
+
+### 실무 관점
+
+금융 앱에 적용한다면 모델이 판단할 영역과 코드가 보장할 영역을 먼저 나누는 것이 중요합니다.<br/>
+인증, 한도, 승인처럼 우회되어서는 안 되는 규칙은 결정적인 노드에 두고, 모델은 분류와 문장 생성에 한정하는 구성이 안전합니다.<br/>
+또한 OpenTelemetry 추적이 제공되므로, 노드 단위 실행 기록을 남겨 장애 지점을 확인할 수 있게 설계해야 합니다.<br/>
+
+### 마치며
+
+ADK for Kotlin 2.0은 에이전트 실행 순서를 그래프로 명시할 수 있게 해, 예측 가능한 업무 흐름을 만들 수 있습니다.<br/>
+분기와 재시도, 승인 지점이 코드에 드러나므로 운영 환경에서 검토하고 테스트하기도 수월해집니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/13zeE9qQNC5IKk/giphy.gif" alt="Approval" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
