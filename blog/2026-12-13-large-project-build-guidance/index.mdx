@@ -1,0 +1,105 @@
+---
+slug: mts-large-project-build-guidance
+title: 대규모 Android 프로젝트 빌드 가이드 살펴보기
+authors: [way]
+tags: [android, gradle, build, convention-plugin, configuration-cache, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 대규모 Android 프로젝트를 위한 빌드 가이드에 대해 설명해드리겠습니다.<br/>
+2026년 12월 9일 [Android Developers Blog](https://developer.android.com/blog/posts/opinionated-build-guidance-for-large-projects)에 보다 구체적인 빌드 지침을 공개했다는 글이 올라왔습니다.<br/>
+
+### 배경
+
+앱 규모와 모듈 수가 커질수록 빌드 성능은 개발 흐름 전체에 영향을 줍니다.<br/>
+기존 문서에는 대규모 프로젝트에서 어떤 선택을 우선해야 하는지 구체적인 기준이 부족했다는 점이 이번 공개의 배경으로 제시되었습니다.<br/>
+새 지침은 커뮤니티의 대규모 프로젝트 경험과 확장 과정에서 사용된 전략을 바탕으로 정리되었습니다.<br/>
+핵심 문서는 [Best practices for very large projects](https://developer.android.com/build/large-projects)이며, 함께 볼 수 있는 코드 저장소도 제공됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/z1LkE6eakIBS3ZS00r/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 대규모 프로젝트 빌드 가이드 살펴보기
+
+#### 성능 관련 Gradle 속성
+
+가이드는 먼저 `gradle.properties`에서 성능 관련 기능을 명시적으로 켜는 구성을 제시합니다.<br/>
+빌드 캐시와 병렬 실행, Configuration Cache가 대표적인 항목입니다.<br/>
+JVM 힙 크기는 프로젝트 규모에 맞춰 정하되, 가비지 컬렉션 시간이 전체 빌드 시간의 5% 미만이 되는 가장 작은 값을 고르는 기준이 함께 제시되었습니다.<br/>
+
+```properties
+org.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError
+org.gradle.caching=true
+org.gradle.parallel=true
+org.gradle.tooling.parallel=true
+org.gradle.configuration-cache=true
+org.gradle.configuration-cache.parallel=true
+```
+
+#### CI에서의 Configuration Cache
+
+일회성 CI 환경에서는 Configuration Cache를 읽기 전용으로 두는 선택지도 안내됩니다.<br/>
+빌드가 끝나면 환경이 삭제되는 경우 캐시를 디스크에 직렬화하는 비용이 낭비가 될 수 있기 때문입니다.<br/>
+로컬 개발 환경과 CI의 실행 특성이 다르므로 같은 설정을 그대로 복사하기보다 환경별로 나누어 검토하는 편이 좋습니다.<br/>
+
+```properties
+# CI 전용 설정 예시
+org.gradle.configuration-cache.read-only=true
+```
+
+#### Isolated Projects
+
+Isolated Projects를 켜면 프로젝트 구성을 병렬로 처리하고 구성 결과를 더 세밀한 단위로 캐시할 수 있습니다.<br/>
+Gradle 버전에 따라 속성 이름이 다르므로 사용 중인 버전에 맞는 표기를 확인해야 합니다.<br/>
+
+```properties
+# Gradle 9.7 이상
+org.gradle.isolated-projects=true
+```
+
+#### Convention Plugin 구성
+
+가이드는 모듈마다 빌드 설정을 반복하지 않도록 Convention Plugin 사용을 권합니다.<br/>
+특히 대규모 빌드에서는 사전 컴파일 스크립트 플러그인보다 타입이 있는 바이너리 플러그인이 구조화와 디버깅, 테스트 측면에서 유리하다고 설명합니다.<br/>
+메인 빌드와 `build-logic` 빌드는 `settings.gradle.kts`에서 연결합니다.<br/>
+
+```kotlin
+pluginManagement {
+    includeBuild("build-logic")
+}
+```
+
+앱 모듈과 라이브러리 모듈의 공통 설정은 각각의 Convention Plugin에서 적용하고, 공통 로직은 별도 헬퍼 클래스로 분리하는 구조가 예로 제시되었습니다.<br/>
+이렇게 나누면 모듈의 빌드 스크립트는 짧아지고, 팀 공통 규칙은 한곳에서 관리할 수 있습니다.<br/>
+
+```kotlin
+plugins {
+    id("com.example.android-lib")
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+}
+```
+
+#### 함께 갱신된 문제 해결 문서
+
+빌드 속도 최적화, 의존성 해석 오류 디버깅, Android Gradle Plugin 문제 해결, Build Analyzer를 활용한 성능 분석 문서도 함께 갱신되었습니다.<br/>
+새 가이드는 특정 플러그인 버전 출시를 알리는 글이 아니라, 빌드 담당자가 점검 순서를 잡을 수 있도록 기준을 정리한 문서로 보는 편이 정확합니다.<br/>
+
+### 실무 관점
+
+MTS처럼 모듈이 많은 프로젝트에서는 속성을 한 번에 모두 켜기보다 빌드 캐시, 병렬 실행, Configuration Cache 순으로 나누어 적용하고 측정하는 방식이 안전합니다.<br/>
+Configuration Cache와 Isolated Projects는 빌드 스크립트가 지켜야 할 규칙이 엄격해지므로 자체 플러그인과 동적 설정 코드의 호환성을 먼저 확인해야 합니다.<br/>
+힙 크기를 무조건 키우기보다 가비지 컬렉션 비중과 메모리 부족 발생 여부를 함께 기록하는 편이 좋습니다.<br/>
+Convention Plugin으로 옮길 때도 기존 모듈별 예외 설정을 목록화한 뒤 공통 규칙과 예외를 분리해야 합니다.<br/>
+
+### 마치며
+
+이번 가이드는 대규모 Android 프로젝트의 빌드 성능을 속성, 캐시, 플러그인 구조라는 축으로 나누어 점검할 수 있게 정리한 문서입니다.<br/>
+측정 결과를 기준으로 단계적으로 적용하면 빌드 시간 단축뿐 아니라 빌드 설정의 유지보수성도 함께 개선할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/Jh5aGq80kGiED5bask/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
