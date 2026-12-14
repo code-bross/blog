@@ -1,0 +1,84 @@
+---
+slug: mts-android-cli-leakcanary-profiler
+title: Android CLI LeakCanary 프로파일러 살펴보기
+authors: [way]
+tags: [android, android-cli, leakcanary, profiler, memory-leak, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Android CLI의 LeakCanary 메모리 누수 탐지 기능을 설명해드리겠습니다.<br/>
+2026년 12월 Android CLI 1.1.17205650 버전의 [릴리스 노트](https://developer.android.com/tools/agents/android-cli/release-notes)에 해당 기능이 추가되었습니다.<br/>
+
+### 배경
+
+메모리 누수는 화면을 반복해서 열고 닫는 과정에서 서서히 누적되는 경우가 많습니다.<br/>
+힙 덤프를 기기에서 분석하면 분석 자체가 기기 자원을 사용하고 자동화 흐름에 연결하기도 어렵습니다.<br/>
+Android CLI는 터미널과 에이전트, CI에서 Android 개발 도구를 실행하기 위한 인터페이스입니다.<br/>
+이번 버전에서는 디버깅 가능한 앱을 모니터링하고 힙 덤프를 호스트에서 분석하는 흐름이 추가되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/5VhBdSdvGxFZASnISI/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Android CLI LeakCanary 살펴보기
+
+#### 호스트에서 힙 덤프 분석하기
+
+`android profiler leakcanary` 명령은 디버깅 가능한 앱의 메모리 누수를 모니터링합니다.<br/>
+힙 덤프 분석은 Shark를 이용해 개발 호스트에서 수행됩니다.<br/>
+기기 안에서 분석을 끝내는 방식과 달리 결과 폴더를 남겨 자동화 도구나 담당자가 이어서 확인할 수 있습니다.<br/>
+유지되고 있는 객체를 추적하고 누수 보고서 폴더를 작성하는 것이 이 명령의 역할입니다.<br/>
+
+#### 시작과 종료 흐름
+
+세션은 `start`, `events`, `dump`, `stop` 하위 명령으로 다룹니다.<br/>
+시작할 때는 `--project` 또는 `--package` 옵션으로 대상을 지정할 수 있습니다.<br/>
+이벤트를 확인한 뒤 필요한 시점에 덤프를 만들고 세션을 종료하는 순서로 구성됩니다.<br/>
+
+```bash
+android profiler leakcanary start --package com.example.app
+android profiler leakcanary events
+android profiler leakcanary dump
+android profiler leakcanary stop
+```
+
+#### 적용 조건
+
+대상 기기는 Android 10, 즉 API 29 이상이어야 합니다.<br/>
+앱에는 `com.android.tools.studio.leakcanary:leakcanary` 1.1.0 이상이 포함되어야 합니다.<br/>
+운영 빌드에 분석용 의존성을 그대로 넣을지는 빌드 변형과 배포 정책을 기준으로 분리해 검토해야 합니다.<br/>
+
+```kotlin
+dependencies {
+    debugImplementation("com.android.tools.studio.leakcanary:leakcanary:1.1.0")
+}
+```
+
+#### 함께 바뀐 프로파일링과 분석 출력
+
+`android profiler systemtrace`는 프로세스 메모리와 시스템 메모리를 기본으로 기록하도록 변경되었습니다.<br/>
+패키지를 지정하지 않은 시스템 전체 트레이스와 그래픽 프리셋에서도 메모리 기록이 포함됩니다.<br/>
+필요하지 않은 경우에는 `--disable=memory` 계열 옵션으로 기록을 끌 수 있습니다.<br/>
+`android analyze`의 JSON과 textproto 출력에서는 권한 정보 구조가 변경되어 기존 파서를 사용하는 자동화는 수정이 필요합니다.<br/>
+
+```bash
+android profiler systemtrace --preset=graphics
+android profiler systemtrace --disable=memory
+android analyze --format=json app-debug.apk
+```
+
+### 실무 관점
+
+MTS처럼 화면 전환과 실시간 데이터 구독이 많은 앱은 대표 화면을 반복 진입하는 시나리오를 정해 누수 검사를 자동화할 가치가 있습니다.<br/>
+로그인 이후 화면은 테스트 계정과 데이터 상태를 고정해야 결과 비교가 가능합니다.<br/>
+힙 덤프에는 민감한 객체 정보가 포함될 수 있으므로 보고서 폴더의 보관 위치와 공유 범위를 제한해야 합니다.<br/>
+`android analyze` 출력 구조 변경은 CI 스크립트에서 권한 필드를 읽는 코드부터 확인해야 합니다.<br/>
+
+### 마치며
+
+Android CLI LeakCanary는 메모리 누수 탐지를 IDE 안의 수작업에서 터미널 기반 반복 검증으로 옮길 수 있게 합니다.<br/>
+호스트 분석과 보고서 폴더를 활용하면 누수 재현 조건과 결과를 팀 안에서 일관되게 공유할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/z1LkE6eakIBS3ZS00r/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

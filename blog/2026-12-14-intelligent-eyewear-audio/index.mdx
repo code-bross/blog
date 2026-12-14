@@ -1,0 +1,102 @@
+---
+slug: mts-intelligent-eyewear-audio
+title: 인텔리전트 아이웨어 오디오 경험과 Jetpack Projected 살펴보기
+authors: [way]
+tags: [android, android-xr, jetpack-projected, intelligent-eyewear, audio, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 인텔리전트 아이웨어 오디오 경험 개발 방식을 설명해드리겠습니다.<br/>
+2026년 12월 10일 [Android Developers Blog](https://developer.android.com/blog/posts/start-building-audio-experiences-for-intelligent-eyewear-today)에 Gentle Monster와 Warby Parker 인텔리전트 아이웨어 컬렉션 출시와 함께 개발 경로가 공개되었습니다.<br/>
+
+### 배경
+
+스마트 글래스용 기능을 별도 앱으로 분리하면 핵심 로직과 계정, 데이터 동기화가 두 곳으로 나뉩니다.<br/>
+인텔리전트 아이웨어는 화면을 계속 보는 기기가 아니라 음성 안내와 짧은 소리 신호, 음성 명령으로 핵심 기능에 접근하는 기기입니다.<br/>
+출시 시점에는 Pixel과 Samsung 휴대전화, iPhone에서 동작하며 iOS SDK는 2027년 지원 확대를 목표로 개발 중이라고 안내되었습니다.<br/>
+기존 모바일 앱의 로직을 유지하면서 연결된 글래스로 경험을 확장하는 구조가 이번 발표의 중심입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/nKwcmQ02mXZlc1g5Ax/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 인텔리전트 아이웨어 오디오 살펴보기
+
+#### Jetpack Projected로 확장하기
+
+[Jetpack Projected](https://developer.android.com/blog/posts/start-building-audio-experiences-for-intelligent-eyewear-today) 라이브러리는 휴대전화 앱에서 연결된 글래스로 경험을 구동하는 역할을 맡습니다.<br/>
+핵심 앱 로직은 휴대전화에 두고 연결과 하드웨어 설정을 라이브러리가 처리하므로 기능의 소유권을 한곳에 유지할 수 있습니다.<br/>
+호스트 휴대전화와 투영 기기 사이의 런타임 권한 요청 흐름도 개선되었다고 설명합니다.<br/>
+마이크와 카메라 같은 하드웨어 접근은 권한이 어느 기기에서 필요한지 구분해 설계해야 합니다.<br/>
+
+#### 알림 브리징 조건
+
+기존 휴대전화 알림은 모든 경우에 글래스로 전달되지 않습니다.<br/>
+알림 채널 중요도가 높음 또는 최대 수준이고 제목이 있으며 사용자 설정과 방해 금지 모드를 존중할 때 브리징 대상이 됩니다.<br/>
+따라서 알림 채널을 무조건 높은 중요도로 올리는 방식은 적절하지 않습니다.<br/>
+짧은 시간 안에 확인해야 하는 알림만 선별하는 기준이 필요합니다.<br/>
+
+```kotlin
+val channel = NotificationChannel(
+    "price_alert",
+    "가격 알림",
+    NotificationManager.IMPORTANCE_HIGH
+)
+
+val notification = NotificationCompat.Builder(context, channel.id)
+    .setSmallIcon(R.drawable.ic_notification)
+    .setContentTitle("가격 알림")
+    .setContentText("설정한 조건에 도달했습니다.")
+    .setPriority(NotificationCompat.PRIORITY_HIGH)
+    .build()
+```
+
+#### 음성과 짧은 신호의 역할 분리
+
+긴 설명은 음성으로 전달하고 상태 변경과 확인, 경고는 짧은 비언어 신호로 구분하는 구성이 제시되었습니다.<br/>
+[ML Kit Gen AI Text-to-Speech](https://developer.android.com/blog/posts/start-building-audio-experiences-for-intelligent-eyewear-today)는 오프라인에서도 동작하는 음성 합성을 제공합니다.<br/>
+음성 명령은 오프라인 음성 인식을 활용할 수 있으며, 온라인 대화형 경험에는 Firebase AI Logic을 통한 Gemini Live API가 소개되었습니다.<br/>
+글래스의 물리 버튼과 터치패드 제스처도 입력 수단으로 함께 사용할 수 있습니다.<br/>
+
+```kotlin
+enum class EyewearAudioState {
+    Idle,
+    Listening,
+    Processing,
+    Speaking,
+    Error
+}
+
+fun earconFor(state: EyewearAudioState): String {
+    return when (state) {
+        EyewearAudioState.Listening -> "listening_start"
+        EyewearAudioState.Processing -> "processing"
+        EyewearAudioState.Speaking -> "speaking_start"
+        EyewearAudioState.Error -> "error"
+        EyewearAudioState.Idle -> "idle"
+    }
+}
+```
+
+#### 에뮬레이터와 샘플로 검증하기
+
+실제 하드웨어가 없어도 Android XR Emulator에서 글래스와 호스트 휴대전화 가상 기기를 페어링해 음성 흐름을 검증할 수 있습니다.<br/>
+컴퓨터 마이크로 호출어와 음성 명령을 입력하고 터치패드 제스처를 흉내 내는 테스트가 가능합니다.<br/>
+XR Museum Audio Tour 샘플은 투영 액티비티, CameraX 카메라 스트리밍, 터치패드 입력, 하드웨어 권한 요청을 한 흐름으로 보여줍니다.<br/>
+초기 다운로드 이후 오프라인으로 동작하는 온디바이스 구성도 샘플에서 확인할 수 있습니다.<br/>
+
+### 실무 관점
+
+MTS에 적용한다면 체결이나 가격 조건처럼 즉시 확인이 필요한 알림부터 후보로 검토하는 편이 안전합니다.<br/>
+음성으로 계좌 정보나 주문 내용을 읽어주는 기능은 주변 청취 가능성을 고려해 기본값을 보수적으로 두어야 합니다.<br/>
+오프라인 음성 인식과 합성을 쓰더라도 민감한 명령은 휴대전화에서 최종 확인을 거치는 구조가 필요합니다.<br/>
+알림 중요도를 높이기 전에 기존 채널 정책과 사용자 방해 금지 설정을 함께 점검해야 합니다.<br/>
+
+### 마치며
+
+인텔리전트 아이웨어 개발은 새 앱을 따로 만드는 일보다 기존 앱의 핵심 흐름을 음성 중심으로 선별해 확장하는 일에 가깝습니다.<br/>
+Jetpack Projected와 알림 브리징, 온디바이스 음성 기능을 조합하면 화면을 보지 않는 상황에서도 필요한 정보를 전달할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/oRwitVI3BkNhVTBQPW/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
