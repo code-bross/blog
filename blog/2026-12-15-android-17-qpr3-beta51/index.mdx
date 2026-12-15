@@ -1,0 +1,76 @@
+---
+slug: mts-android-17-qpr3-beta51
+title: Android 17 QPR3 Beta 5.1 살펴보기
+authors: [way]
+tags: [android, android-17, qpr3, beta, pixel, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Android 17 QPR3 Beta 5.1에 대해 설명해드리겠습니다.<br/>
+공식 [릴리스 노트](https://developer.android.com/about/versions/17/qpr3/release-notes)에 따르면 Beta 5.1은 2026년 12월 10일에 공개되었습니다.<br/>
+
+### 배경
+
+QPR은 분기 단위로 플랫폼 수정과 개선을 배포하는 Quarterly Platform Release입니다.<br/>
+이번 QPR3 Beta는 Android 17 정식 버전을 기반으로 하며, 앱에 영향을 주는 API 변경은 포함되지 않는다고 안내되어 있습니다.<br/>
+따라서 새 API 도입보다는 시스템 UI와 기기 동작의 회귀를 조기에 확인하는 목적이 큽니다.<br/>
+Beta 5는 2026년 12월 1일, Beta 5.1은 같은 달 10일에 공개되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/noPJ38LkojKla/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Android 17 QPR3 Beta 5.1 살펴보기
+
+#### 빌드 정보
+
+Beta 5.1의 빌드 번호는 `DP11.261109.008.A1`입니다.<br/>
+보안 패치 수준은 `2026-11-05`이며, Google Play services 버전은 `26.41.31`입니다.<br/>
+에뮬레이터는 64비트 x86과 ARM v8-A를 지원합니다.<br/>
+
+```text
+Release date: December 10, 2026
+Build: DP11.261109.008.A1
+Security patch level: 2026-11-05
+Google Play services: 26.41.31
+```
+
+#### 시스템 UI 수정
+
+Beta 5에서는 잠금 화면의 방해 금지 아이콘 대비, 가로 방향에서 알림창을 위로 쓸어 닫는 동작, 잠금 해제 후 홈 화면 표시 문제가 수정되었습니다.<br/>
+빠른 설정 아이콘이 압축되거나 왜곡되어 보이는 문제도 수정 목록에 포함되었습니다.<br/>
+화면 방향과 잠금 화면 전환이 잦은 앱은 이 영역을 실제 기기에서 다시 확인하는 편이 좋습니다.<br/>
+
+#### NFC와 기본 앱 설정
+
+NFC 시스템 서비스가 라우팅 구성 중 반복해서 종료되는 문제가 수정되었습니다.<br/>
+기본 지갑 앱을 구성할 때 기본 앱 설정이 유지되지 않고 NFC 서비스가 종료되는 문제도 함께 다뤄졌습니다.<br/>
+결제나 인증 흐름에서 NFC와 기본 앱 선택을 사용하는 경우, 설정 유지 여부까지 포함해 검증해야 합니다.<br/>
+
+#### 기업 Wi-Fi와 연결
+
+기업 Wi-Fi 네트워크에서 PEAP 인증 중 TLS 핸드셰이크 시간 초과로 연결에 실패하는 문제가 수정되었습니다.<br/>
+Android Auto 연결 시 취침 모드가 잘못 활성화되고 상시 표시 화면이 꺼지는 문제도 수정되었습니다.<br/>
+무선 충전이 연결된 것처럼 표시되지만 실제로는 충분한 전력이 공급되지 않는 문제 역시 수정 목록에 들어 있습니다.<br/>
+
+```bash
+adb shell getprop ro.build.id
+adb shell getprop ro.build.version.security_patch
+adb shell dumpsys nfc
+```
+
+### 실무 관점
+
+MTS에서는 API 변경이 없다는 안내만으로 검증을 생략하기보다, 로그인 이후 화면과 알림, 잠금 화면 복귀 흐름을 Beta 기기에서 확인하는 편이 안전합니다.<br/>
+NFC 인증이나 기본 앱 선택을 사용하는 기능이 있다면 Beta 5의 수정 항목을 기준으로 재현 여부를 비교할 수 있습니다.<br/>
+기업 Wi-Fi 환경에서 테스트하는 경우 PEAP 인증 실패가 앱 네트워크 문제로 오인되지 않도록 빌드 번호와 보안 패치 수준을 함께 기록해야 합니다.<br/>
+테스트 결과에는 `DP11.261109.008.A1`처럼 정확한 빌드 번호를 남겨 이후 Beta와 구분하는 것이 좋습니다.<br/>
+
+### 마치며
+
+Android 17 QPR3 Beta 5.1은 새 API보다 시스템 UI, NFC, 기업 Wi-Fi 같은 플랫폼 안정성 수정을 확인하는 데 의미가 있습니다.<br/>
+정식 배포 전에 대표 화면과 인증 흐름을 한 번씩 점검하면 운영 환경에서 발생할 수 있는 회귀를 줄일 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/eUdkOl4gYZ3p8D1PAM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
