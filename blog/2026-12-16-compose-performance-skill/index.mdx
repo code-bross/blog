@@ -1,0 +1,155 @@
+---
+slug: mts-compose-performance-skill
+title: Jetpack Compose 성능 점검 스킬 살펴보기
+authors: [way]
+tags: [android, jetpack-compose, performance, ai-agent, android-cli, mts, 한국투자증권, 한투]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Jetpack Compose 성능 점검 스킬에 대해 설명해드리겠습니다.<br/>
+공식 [Android Developers Blog](https://developer.android.com/blog/posts/jetpack-compose-performance-skill-ai-agent)에 따르면 해당 스킬은 2026년 12월 15일에 소개되었습니다.<br/>
+
+### 배경
+
+120Hz 디스플레이에서는 한 프레임을 약 8.3밀리초 안에 그려야 화면이 매끄럽게 유지됩니다.<br/>
+Compose 성능 문제는 레이아웃 콜백 안에 숨어 있는 backwards write나, 컴포지션 단계에서 애니메이션 값을 읽는 것처럼 코드 리뷰에서 놓치기 쉬운 형태로 나타나는 경우가 많습니다.<br/>
+AI 코딩 에이전트에게 최적화를 맡기면 오래된 조언을 반복하거나, 첫 번째 문제만 고치고 멈추는 경우가 있다는 점도 함께 지적되었습니다.<br/>
+예를 들어 모든 데이터 클래스에 `@Immutable`을 붙이거나 모든 `List`를 불변 리스트로 감싸는 방식은 Strong Skipping Mode가 켜진 현재 Compose에서는 불필요하거나 오히려 느려질 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/1fm99OGybc2dN9jVbn/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 성능 점검 스킬 살펴보기
+
+#### 설치와 사용 방법
+
+먼저 Android CLI를 설치한 뒤, 아래 명령으로 스킬을 프로젝트에 추가합니다.<br/>
+스킬이 워크스페이스에 들어가면 코딩 에이전트가 Compose UI 작업을 할 때 자동으로 참고하게 됩니다.<br/>
+
+```bash
+# Jetpack Compose 성능 스킬 추가
+android skills add jetpack-compose-performance
+
+# 공식 Android 개발자 스킬 목록 확인
+android skills list
+```
+
+설치 후에는 에이전트에게 화면 단위 점검을 요청하는 방식으로 사용합니다.<br/>
+
+```text
+이 앱의 Compose 성능 문제를 점검하고, 각 항목을 수정 전후 코드로 설명해 주세요.
+```
+
+#### 점검 영역
+
+스킬은 개별 컴포저블을 보기 전에 Release 빌드, R8 활성화, Baseline Profile 같은 기본 조건부터 확인하도록 안내합니다.<br/>
+이후 상태와 안정성, 레이아웃과 측정, Lazy 레이아웃, 애니메이션과 전환, 이펙트와 생명주기, 그래픽과 커스텀 드로잉, 커스텀 모디파이어의 7개 영역을 순서대로 점검합니다.<br/>
+
+#### backwards write 수정 사례
+
+샘플 앱 Androidify에서는 컴포지션 단계에서 읽은 상태를 레이아웃 단계의 `onTextLayout` 콜백에서 다시 쓰는 코드가 발견되었습니다.<br/>
+이 경우 첫 프레임은 이전 크기로 그려지고, 두 번째 프레임에서야 올바른 크기로 바뀌어 화면이 한 번 튀는 현상이 생깁니다.<br/>
+수정 방식은 상태와 콜백을 제거하고, 글자 크기에 비례하는 `em` 단위를 사용하는 것입니다.<br/>
+
+```kotlin
+// 수정 전: 컴포지션에서 읽고 레이아웃에서 다시 쓰는 상태
+var placeHolderSize by remember { mutableStateOf(220.sp) }
+
+BasicText(
+    text = text,
+    onTextLayout = { result ->
+        placeHolderSize = result.layoutInput.style.fontSize * 3.5f
+    },
+    inlineContent = inlineContent,
+)
+```
+
+```kotlin
+// 수정 후: em 단위로 레이아웃 단계에서 바로 결정
+val inlineContent = mapOf(
+    animatedBot to InlineTextContent(
+        Placeholder(
+            width = 3.5.em,
+            height = 3.5.em,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+        ),
+    ) {
+        DancingBot()
+    },
+)
+```
+
+#### 애니메이션 값 읽기를 Draw 단계로 미루기
+
+애니메이션 값을 컴포저블 본문에서 읽어 `Modifier.size(...)`에 전달하면, 애니메이션이 진행되는 매 프레임마다 컴포지션과 레이아웃이 다시 실행됩니다.<br/>
+크기를 고정하고 값 읽기를 `drawBehind` 안으로 옮기면 그리기 단계만 반복되므로 비용이 크게 줄어듭니다.<br/>
+
+```kotlin
+// 수정 전: 매 프레임 컴포지션과 레이아웃이 다시 실행됨
+val currentSize = sizeAnimation.value
+
+Box(
+    modifier = Modifier
+        .size(currentSize)
+        .drawBehind {
+            drawCircle(color = color, radius = currentSize.width.value)
+        },
+)
+```
+
+```kotlin
+// 수정 후: 값 읽기를 Draw 단계로 지연
+Box(
+    modifier = Modifier
+        .fillMaxSize()
+        .drawBehind {
+            drawCircle(
+                color = color,
+                radius = sizeAnimation.value.width.value,
+                center = startPoint,
+            )
+        },
+)
+```
+
+#### `Modifier.rotate(...)` 대신 `Modifier.graphicsLayer { }` 사용하기
+
+`animateFloatAsState(...)`의 결과를 `by` 위임으로 풀어 `Modifier.rotate(...)`에 넘기면 컴포지션 단계에서 값을 읽게 되어 회전 애니메이션 내내 리컴포지션이 발생합니다.<br/>
+상태 객체를 그대로 유지하고 `Modifier.graphicsLayer { }` 람다 안에서 값을 읽으면 Draw 단계에서만 갱신됩니다.<br/>
+
+```kotlin
+// 수정 후: State를 유지하고 graphicsLayer 안에서 읽기
+val rotationAnimation = animateFloatAsState(
+    targetValue = imageRotation,
+    label = "rotation",
+)
+
+Box(
+    modifier = Modifier
+        .fillMaxSize()
+        .graphicsLayer { rotationZ = rotationAnimation.value },
+)
+```
+
+#### 내부 적용 사례
+
+Google Photos 팀은 코드 리뷰 단계에서 이 스킬을 사용해 스크롤 상태를 컴포지션으로 되읽는 backwards write, 화면 전체가 리컴포지션되는 넓은 무효화 범위, Lazy 리스트의 키와 콘텐츠 타입 누락 등을 잡아냈다고 합니다.<br/>
+Google Health 팀은 디자인 시스템 전체를 점검해, 로딩 중인 항목이 없을 때도 무한 애니메이션이 계속 도는 스켈레톤 로딩 인디케이터를 발견했습니다.<br/>
+수정 후 Pixel Fold의 Release 빌드에서 유휴 애니메이션 프레임이 100% 제거되었고, 5초간 유휴 상태의 메인 스레드 CPU 시간이 1,370밀리초에서 3밀리초로 줄었다고 안내되었습니다.<br/>
+8초 길이의 화면 이동 흐름에서는 메인 스레드 CPU 시간이 42.5% 감소했고, `ListItem` 컴포지션은 1.7배 빨라졌다고 합니다.<br/>
+
+### 실무 관점
+
+MTS처럼 시세와 차트가 계속 갱신되는 화면에서는 상태 읽기가 어느 단계에서 일어나는지가 프레임 안정성에 직접 영향을 줍니다.<br/>
+다만 정적 코드 점검은 프로파일링을 대체하지 않으므로, 에이전트가 제안한 수정은 실제 기기의 Release 빌드에서 Layout Inspector와 Perfetto로 다시 확인하는 편이 안전합니다.<br/>
+자주 쓰이지 않는 화면의 미세 최적화는 가독성을 해칠 수 있어, 영향이 큰 화면과 공용 컴포넌트부터 점검하는 순서가 합리적입니다.<br/>
+
+### 마치며
+
+Jetpack Compose 성능 점검 스킬은 최신 Compose 지식을 에이전트에 주입해, 리뷰에서 놓치기 쉬운 성능 문제를 체계적으로 찾도록 돕는 도구입니다.<br/>
+공용 디자인 시스템이나 스크롤이 많은 화면부터 적용하면 적은 비용으로 프레임 품질을 점검할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/C4NdKtRaQE9m8/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
