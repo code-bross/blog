@@ -1,0 +1,93 @@
+---
+slug: lifecycle-2120-rc01
+title: "AndroidX Lifecycle 2.12.0-rc01 살펴보기"
+authors: [way]
+tags: [android, androidx, lifecycle, viewmodel, savedstate, kotlin]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 AndroidX Lifecycle 2.12.0-rc01에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Lifecycle은 Activity와 Fragment의 생명주기에 맞춰 동작하는 컴포넌트를 만들 때 사용하는 기본 라이브러리입니다.<br/>
+ViewModel과 SavedStateHandle을 함께 쓰는 화면이 늘어날수록, 상태 저장 방식의 작은 변경도 실무에 직접 영향을 줍니다.<br/>
+2026년 12월 16일 공개된 [Lifecycle 2.12.0-rc01](https://developer.android.com/jetpack/androidx/releases/lifecycle)은 정식 버전 직전 단계인 RC로, 2.12 계열에서 누적된 변경을 점검하기 좋은 시점입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/sR0DqN0Zb3j86d2pPL/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Lifecycle 2.12.0-rc01 살펴보기
+
+#### 의존성 선언
+
+검증용 브랜치에서는 버전을 한곳에서 관리하는 방식이 편리합니다.<br/>
+
+```toml
+[versions]
+lifecycle = "2.12.0-rc01"
+
+[libraries]
+androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
+```
+
+#### SavedStateContainer 접근 방식 정리
+
+2.12 계열에서는 `SavedStateHandle`을 `SavedStateContainer`로 변환하는 `asContainer()`와 하위 컨테이너를 만드는 함수가 추가되었습니다.<br/>
+이후 접근자 이름이 `operator get`, `operator set`, `getOrPut`, `remove`로 정리되어, 맵처럼 읽고 쓰는 형태를 사용할 수 있게 되었습니다.<br/>
+
+```kotlin
+class SearchViewModel(
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    private val container = savedStateHandle.asContainer()
+
+    var keyword: String
+        get() = container["keyword"] ?: ""
+        set(value) {
+            container["keyword"] = value
+        }
+
+    fun clearKeyword() {
+        container.remove("keyword")
+    }
+}
+```
+
+위 코드는 접근 방식의 형태를 보여주는 예시입니다.<br/>
+실제 프로젝트에서는 사용하는 아티팩트와 타입에 맞춰 컴파일 확인을 먼저 거치는 것이 좋습니다.<br/>
+
+#### SparseArray 저장 오류 수정
+
+rc01에서는 `SavedStateHandle`에 `SparseArray` 값을 저장할 때 발생하던 `IllegalArgumentException`이 수정되었습니다.<br/>
+목록 화면의 스크롤 위치나 선택 상태처럼 배열 형태의 값을 저장하는 코드가 있다면, 이 수정이 직접 관련될 수 있습니다.<br/>
+
+#### 내부 할당량과 추적 개선
+
+`TraceEvent`와 직렬화 관련 객체의 할당을 줄이기 위해 내부 리스트 구현이 바뀌고, 읽기 전용 `List` 게터를 노출하도록 정리되었습니다.<br/>
+또한 `ViewModelProvider` 생성 과정과 `LifecycleRegistry` 이벤트 전달에 시스템 추적이 추가되어, 성능 분석 시 구간을 나누어 보기 쉬워졌습니다.<br/>
+
+#### 함께 확인할 변경
+
+2.12 계열에서는 `LocalLifecycleOwner`의 조회 방식이 뷰 트리 직접 조회에서 분리되는 방향으로 바뀌었습니다.<br/>
+Compose 화면에서 생명주기 소유자를 직접 참조하는 코드가 있다면, 화면 진입과 이탈 시점에 값이 기대대로 유지되는지 확인해야 합니다.<br/>
+또한 `SavedStateHandle`에서 `getStateFlow`와 `getLiveData`를 함께 사용하는 방식은 더 이상 유효하지 않으므로, 한쪽으로 통일하는 점검이 필요합니다.<br/>
+
+### 실무 관점
+
+MTS처럼 화면 수가 많고 상태 복원이 중요한 프로젝트에서는 RC 버전을 바로 운영 브랜치에 넣기보다, 검증 브랜치에서 먼저 확인하는 편이 안전합니다.<br/>
+특히 프로세스 종료 후 복원, 회전 후 상태 유지, 뒤로 가기 후 재진입 같은 경로를 실제 기기에서 확인하는 것이 중요합니다.<br/>
+정식 버전이 공개되면 버전 카탈로그의 숫자만 교체하고 같은 경로를 다시 확인하면 됩니다.<br/>
+
+### 마치며
+
+Lifecycle 2.12.0-rc01은 상태 저장 API를 정리하고 저장 오류를 수정한, 정식 버전을 앞둔 점검용 릴리스입니다.<br/>
+지금 RC로 영향 범위를 확인해 두면 정식 버전 적용 시 검토 시간을 줄일 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/WJwPaDb7k99MJqDKif/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

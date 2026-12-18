@@ -1,0 +1,78 @@
+---
+slug: car-app-180
+title: "AndroidX Car App Library 1.8.0 살펴보기"
+authors: [way]
+tags: [android, androidx, car-app, android-auto, automotive]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 AndroidX Car App Library 1.8.0에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Car App Library는 Android Auto와 Android Automotive OS에서 템플릿 기반 앱을 만들기 위한 라이브러리입니다.<br/>
+운전 중 사용하는 화면인 만큼, 앱이 임의의 레이아웃을 그리는 대신 호스트가 제공하는 템플릿 안에서 목록과 재생 화면을 구성합니다.<br/>
+2026년 12월 16일 공개된 [Car App Library 1.8.0](https://developer.android.com/jetpack/androidx/releases/car-app)은 Car API level 8을 두 플랫폼 모두에서 정식으로 사용할 수 있게 한 릴리스입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/9V0lgPXe1rYXCQMFHU/giphy.gif" alt="Driving" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Car App Library 1.8.0 살펴보기
+
+#### 의존성 선언
+
+기본 아티팩트와 플랫폼별 아티팩트, 테스트 아티팩트를 같은 버전으로 맞추는 구성이 권장됩니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.car.app:app:1.8.0")
+    implementation("androidx.car.app:app-projected:1.8.0")
+    implementation("androidx.car.app:app-automotive:1.8.0")
+    testImplementation("androidx.car.app:app-testing:1.8.0")
+}
+```
+
+#### 템플릿 기반 미디어 앱
+
+기존 `MediaBrowse` 기반 방식의 대안으로, 템플릿을 사용하는 미디어 앱을 만들 수 있게 되었습니다.<br/>
+재생 화면은 `MediaPlaybackTemplate`과 `MediaPlaybackManager`로 구성하고, 재생 상태 표시는 `Action.MEDIA_PLAYBACK`과 `CarIcon.MEDIA_PLAYBACK`을 사용합니다.<br/>
+
+```kotlin
+// 재생 화면으로 이동하는 액션의 개념 예시입니다.
+val playbackAction = Action.MEDIA_PLAYBACK
+val playbackIcon = CarIcon.MEDIA_PLAYBACK
+```
+
+#### SectionedItemTemplate
+
+`SectionedItemTemplate`을 사용하면 목록 구간인 `RowSection`과 격자 구간인 `GridSection`을 한 화면에 함께 배치할 수 있습니다.<br/>
+`TabTemplate` 안에서도 사용할 수 있어, 탭마다 목록과 격자를 섞어 구성하는 화면을 만들 수 있습니다.<br/>
+템플릿을 새로고침하거나 뒤로 돌아올 때 스크롤 위치를 유지하는 전략과, 보이는 항목을 추적하는 리스너도 함께 제공됩니다.<br/>
+
+#### Row와 Grid 표현 확장
+
+격자 항목의 크기를 단계별로 지정하고, 원형 이미지와 배지 표시를 적용할 수 있게 되었습니다.<br/>
+목록 행에는 끝부분 이미지를 추가할 수 있으며, 이미지 크기 종류도 확장되었습니다.<br/>
+자주 쓰는 화면 요소를 템플릿 안에서 표현할 수 있는 범위가 넓어진 셈입니다.<br/>
+
+#### 그 밖의 변경
+
+주행 거리 조회에 `Mileage.getOdometerKilometers()`가 추가되고 기존 미터 단위 함수는 deprecated로 표시되었습니다.<br/>
+기본 `minSdk`는 API 21에서 API 23으로 올라갔습니다.<br/>
+또한 이번 버전은 1.8.0-rc01에서 도입된 보안 수정이 포함된 첫 정식 릴리스이므로, 이전 버전을 쓰고 있다면 업데이트가 권장됩니다.<br/>
+
+### 실무 관점
+
+차량용 화면을 제공하지 않는 프로젝트라도, 이번 릴리스는 템플릿 기반 UI가 어디까지 확장되는지 보여주는 사례로 참고할 만합니다.<br/>
+실제로 도입한다면 Android Auto와 Android Automotive OS 양쪽 호스트에서 같은 템플릿이 어떻게 보이는지 각각 확인해야 합니다.<br/>
+`minSdk` 상향과 보안 수정 포함 여부도 업데이트 판단에서 함께 확인해야 할 항목입니다.<br/>
+
+### 마치며
+
+Car App Library 1.8.0은 Car API level 8을 정식으로 열고, 미디어 재생과 목록·격자 템플릿 표현을 넓힌 릴리스입니다.<br/>
+차량용 앱을 준비 중이라면 이전 버전에서 머무르지 말고 1.8.0 기준으로 화면 구성을 점검하는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/EVmMjY6wRovGVxWnxV/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
