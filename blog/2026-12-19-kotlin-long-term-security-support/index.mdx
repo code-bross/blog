@@ -1,0 +1,80 @@
+---
+slug: kotlin-long-term-security-support
+title: Kotlin 장기 보안 지원 살펴보기
+authors: [way]
+tags: [kotlin, security, jetbrains, android, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 15일에 공개된 [Kotlin Long-Term Security Support](https://blog.jetbrains.com/kotlin/2026/12/introducing-kotlin-long-term-security-support/)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+복잡한 시스템에서는 Kotlin 버전 업그레이드가 단순한 버전 변경으로 끝나지 않습니다.<br/>
+Gradle이나 전이 의존성의 업그레이드가 함께 필요해질 수 있고, 전체 시스템을 다시 테스트해야 하는 경우도 있습니다.<br/>
+보안 검토와 회귀 테스트를 거쳐야 하는 환경에서는 취약점 대응이 곧 마이그레이션 프로젝트가 될 수 있습니다.<br/>
+Kotlin LTS는 이러한 팀이 기존 Kotlin 스택을 유지하면서 보안 수정만 받을 수 있도록 마련된 유료 구독 프로그램입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/9V0lgPXe1rYXCQMFHU/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Kotlin LTS 살펴보기
+
+#### 구독으로 제공되는 범위
+
+구독 팀은 구독자 전용 저장소를 통해 기존 스택에 맞춘 보안 백포트를 받습니다.<br/>
+대상에는 Kotlin 컴파일러와 플러그인, 표준 라이브러리가 포함될 수 있습니다.<br/>
+`kotlinx` 라이브러리, Ktor, Exposed, Compose Multiplatform도 협의에 따라 포함될 수 있습니다.<br/>
+정확한 구성 요소와 버전, 지원 기간은 팀별로 협의해 정합니다.<br/>
+
+```toml
+[versions]
+# 기존 버전을 유지한 채 보안 패치만 반영하는 형태를 가정합니다.
+kotlin = "2.2.21"
+```
+
+#### 무료 공개 보안 지원과의 차이
+
+무료 공개 보안 지원도 Kotlin 생태계 전반에 제공됩니다.<br/>
+JVM용 Kotlin 표준 라이브러리는 Kotlin 2.4부터 각 릴리스 라인이 18개월의 보안 지원 기간을 가집니다.<br/>
+그 밖의 라이브러리와 프레임워크는 최신 안정 릴리스를 따라가는 방식이 권장됩니다.<br/>
+정기적으로 지원 버전으로 업그레이드할 수 있는 팀이라면 유료 구독이 필요하지 않습니다.<br/>
+
+#### 패치 릴리스 형태의 백포트
+
+Kotlin LTS는 사용 중인 버전에 보안 수정을 백포트해 호환 가능한 패치 릴리스로 전달합니다.<br/>
+예를 들어 Kotlin 2.2.20에 대한 보안 업데이트는 2.2.21로의 일반적인 패치 업데이트처럼 적용됩니다.<br/>
+버전 라인을 바꾸지 않으므로 변경 범위를 보안 수정으로 좁힐 수 있습니다.<br/>
+
+```kotlin
+plugins {
+    alias(libs.plugins.kotlin.android)
+}
+
+// 패치 버전 변경만으로 보안 수정을 반영합니다.
+dependencies {
+    implementation(libs.kotlin.stdlib)
+}
+```
+
+#### 도입 절차
+
+현재는 구독을 팀별로 개별 설정하고 있습니다.<br/>
+절차는 Kotlin 팀과의 대화와 무료 스택 평가에서 시작합니다.<br/>
+업그레이드 과정과 스택을 함께 검토한 뒤 요구 사항에 맞는 견적을 준비합니다.<br/>
+
+### 실무 관점
+
+MTS처럼 보안 검토와 회귀 테스트 범위가 큰 프로젝트에서는 업그레이드 일정 자체가 비용이 됩니다.<br/>
+다만 정기 업그레이드가 가능한 상태라면 무료 공개 지원만으로 충분한지 먼저 확인하는 것이 좋습니다.<br/>
+구독을 검토한다면 현재 Kotlin 버전과 함께 사용하는 생태계 라이브러리의 지원 기간을 먼저 정리해야 합니다.<br/>
+
+### 마치며
+
+Kotlin LTS는 버전을 올리기 어려운 팀이 보안 수정만 분리해 받을 수 있는 선택지입니다.<br/>
+업그레이드 주기와 보안 대응 비용을 비교해 도입 여부를 판단하시면 됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/EVmMjY6wRovGVxWnxV/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
