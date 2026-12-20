@@ -1,0 +1,71 @@
+---
+slug: text-vertical-100-stable
+title: "AndroidX Text-Vertical 1.0.0 정식 공개: 세로쓰기 텍스트를 라이브러리로"
+authors: [way]
+tags: [android, androidx, text-vertical, compose, jetpack]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 16일에 정식 공개된 [AndroidX Text-Vertical 1.0.0](https://developer.android.com/jetpack/androidx/releases/text-vertical)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+일본어처럼 세로쓰기가 필요한 언어에서는 문자를 세로 열로 배치하고, 문자 종류에 따라 방향을 다르게 처리해야 합니다.<br/>
+기존에는 이러한 배치를 직접 구현해야 하는 경우가 많았습니다.<br/>
+Text-Vertical은 세로쓰기 레이아웃을 AndroidX 라이브러리로 제공하며, 이번에 1.0.0 정식 버전에 도달했습니다.<br/>
+Compose용 아티팩트도 같은 버전으로 함께 공개됐습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Text-Vertical 1.0.0 살펴보기
+
+#### `VerticalTextLayout`으로 세로 열 구성하기
+
+`VerticalTextLayout`은 텍스트를 세로 열로 나누어 그리는 역할을 합니다.<br/>
+기본 동작에서는 일본어 문자는 똑바로 서고, 라틴 문자는 옆으로 눕습니다.<br/>
+전체 텍스트의 방향은 `TextOrientation`으로, 특정 구간만 바꾸려면 `TextOrientationSpan`으로 조정할 수 있습니다.<br/>
+짧은 숫자를 하나의 가로 블록으로 묶는 세로쓰기 방식도 `TextOrientationSpan.CombineUpright`로 표현할 수 있습니다.<br/>
+
+#### 루비 문자와 강조 표시
+
+`RubySpan`은 본문 옆에 작은 읽기 보조 문자를 붙이는 데 사용합니다.<br/>
+`EmphasisSpan`은 점이나 원 같은 강조 표시를 추가합니다.<br/>
+두 요소가 어느 쪽에 나타날지는 `AnnotationPosition`으로 정할 수 있습니다.<br/>
+세로 텍스트를 이탤릭처럼 기울이는 경우에는 `FontShearSpan`을 사용합니다.<br/>
+`RubySpan`과 `EmphasisSpan`은 `StaticLayout` 같은 가로 텍스트 레이아웃에서도 동작합니다.<br/>
+
+#### Compose에서 `VerticalText` 사용하기
+
+`text-vertical-compose` 아티팩트는 `VerticalText` 컴포저블과 `VerticalTextStyle`을 제공합니다.<br/>
+`VerticalText`는 `String`, `AnnotatedString`, `Spanned` 텍스트를 받을 수 있습니다.<br/>
+열 수와 잘림 동작은 `maxColumns`, `minColumns`, `overflow`로 제어합니다.<br/>
+루비 문자와 강조 표시, 방향과 스타일은 `buildVerticalText` DSL로 구성할 수 있습니다.<br/>
+
+#### 의존성 적용하기
+
+View 기반이면 기본 아티팩트를, Compose 화면이면 Compose 아티팩트를 추가하면 됩니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.text:text-vertical:1.0.0")
+    implementation("androidx.text:text-vertical-compose:1.0.0")
+}
+```
+
+### 실무 관점
+
+이 라이브러리는 Android 7.0, 즉 API 24 이상을 지원합니다.<br/>
+Android 16인 API 36 이상에서는 플랫폼의 세로 텍스트 기능을 사용하고, 그보다 낮은 버전에서는 라이브러리 자체의 대체 구현으로 그립니다.<br/>
+따라서 MTS처럼 지원 버전 범위가 넓은 앱에서도 적용을 검토할 수 있지만, 낮은 버전 기기에서 줄바꿈과 정렬이 의도대로 보이는지는 실제 기기로 확인해야 합니다.<br/>
+국내 서비스에서 세로쓰기가 필요한 화면은 제한적일 수 있으나, 일본어 콘텐츠나 세로 표기가 필요한 영역이 있다면 직접 구현보다 유지보수 부담을 줄일 수 있습니다.<br/>
+
+### 마치며
+
+Text-Vertical 1.0.0은 세로쓰기 배치와 루비 문자, 강조 표시를 AndroidX 라이브러리로 정리한 정식 릴리스입니다.<br/>
+Compose용 컴포저블까지 함께 제공되므로, 세로 텍스트가 필요한 화면에서는 도입을 검토해볼 만합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

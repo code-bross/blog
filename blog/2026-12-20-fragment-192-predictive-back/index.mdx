@@ -1,0 +1,66 @@
+---
+slug: fragment-192-predictive-back
+title: "Fragment 1.9.2: 예측형 뒤로가기 취소 시 남던 화면 문제 수정"
+authors: [way]
+tags: [android, fragment, androidx, predictive-back, jetpack]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 16일에 공개된 [Fragment 1.9.2](https://developer.android.com/jetpack/androidx/releases/fragment)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+예측형 뒤로가기는 제스처를 진행하는 동안 이전 화면을 미리 보여주는 방식입니다.<br/>
+사용자가 제스처를 중간에 취소하면 원래 화면으로 정확히 돌아와야 합니다.<br/>
+전환이 취소되거나 중단되는 경계 상황에서는 이전 화면의 뷰가 컨테이너에 남거나, 두 화면이 겹쳐 보이는 문제가 발생할 수 있습니다.<br/>
+이번 버전은 새 기능 추가가 아니라, 이러한 취소 경로에서 발생하던 문제를 정리한 패치 릴리스입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/iHe7mA9M9SsyQ/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Fragment 1.9.2 살펴보기
+
+#### 취소된 전환 완료 시 발생하던 예외
+
+취소됐거나 탐색할 수 없는 연산이 남아 있는 상태에서 예측형 뒤로가기 전환을 완료하면 `NullPointerException`이 발생할 수 있었습니다.<br/>
+1.9.2에서는 이 경로가 수정됐습니다.<br/>
+
+#### 컨테이너에 남던 이전 화면
+
+탐색할 수 없는 예측형 뒤로가기 전환을 취소하거나 중단하면, 사라져야 할 Fragment 뷰가 컨테이너에 붙은 채 남을 수 있었습니다.<br/>
+화면에는 보이지 않아야 할 이전 화면이 남는 형태의 문제이며, 이번 버전에서 함께 수정됐습니다.<br/>
+
+#### 애니메이터 사용 시 겹치던 화면
+
+Fragment 애니메이터를 사용하는 경우 예측형 뒤로가기를 취소하면 Fragment가 겹쳐 보이거나, 애니메이션이 부분적으로 적용된 뷰가 남을 수 있었습니다.<br/>
+이 경우도 이번 버전의 수정 범위에 포함됐습니다.<br/>
+
+#### 의존성 적용하기
+
+사용 중인 아티팩트에 맞춰 버전을 1.9.2로 올리면 됩니다.<br/>
+
+```kotlin
+dependencies {
+    val fragmentVersion = "1.9.2"
+
+    implementation("androidx.fragment:fragment:$fragmentVersion")
+    implementation("androidx.fragment:fragment-ktx:$fragmentVersion")
+    implementation("androidx.fragment:fragment-compose:$fragmentVersion")
+}
+```
+
+### 실무 관점
+
+MTS처럼 화면 전환이 잦은 앱에서는 뒤로가기 제스처를 빠르게 취소하는 동작까지 포함해 확인하는 것이 좋습니다.<br/>
+특히 커스텀 애니메이션을 적용한 화면은 전환 취소 후 이전 화면이 겹쳐 보이지 않는지, 입력 영역이 가려지지 않는지를 함께 점검해야 합니다.<br/>
+패치 릴리스인 만큼 적용 부담은 크지 않지만, 실제 기기에서 제스처 취소 시나리오를 한 번씩 확인한 뒤 배포하는 편이 안전합니다.<br/>
+
+### 마치며
+
+Fragment 1.9.2는 예측형 뒤로가기를 취소하거나 중단할 때 남을 수 있던 화면과 예외를 정리한 버전입니다.<br/>
+Fragment 기반 화면을 운영 중이라면 1.9.2로 올려 취소 경로의 안정성을 확보하는 것을 검토해볼 만합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/Ala8Pjo4RN9kY/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
