@@ -1,0 +1,87 @@
+---
+slug: room3-310-rc01
+title: "Room3 3.1.0-rc01: 데이터베이스 열기 실패 처리와 Upsert 동작 변경"
+authors: [way]
+tags: [android, room3, androidx, sqlite, jetpack]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 18일에 공개된 [Room3 3.1.0-rc01](https://developer.android.com/jetpack/androidx/releases/room3)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+로컬 데이터베이스는 앱 시작 과정에서 열리는 경우가 많습니다.<br/>
+파일 손상이나 설정 문제로 열기에 실패하면, 복구할지 중단할지를 앱이 명확히 결정해야 합니다.<br/>
+한편 삽입과 갱신을 한 번에 처리하는 `@Upsert`는 충돌 조건에 따라 결과가 달라지므로, 내부 구현 변경도 주의해서 살펴봐야 합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Room3 3.1.0-rc01 살펴보기
+
+현재 안정 버전은 3.0.3이며, 3.1.0-rc01은 3.1 계열의 릴리스 후보입니다.<br/>
+이번 후보 버전에는 새 API 한 가지와 여러 동작 수정이 포함되었습니다.<br/>
+
+#### OpenFailureHandler 추가
+
+`OpenFailureHandler`와 `RoomDatabase.Builder.setOpenFailureHandler`가 추가되었습니다.<br/>
+초기 데이터베이스 열기와 설정 과정에서 발생한 실패를 처리하기 위한 진입점입니다.<br/>
+정확한 메서드 형태는 적용 전에 공식 API 레퍼런스에서 확인해야 합니다.<br/>
+
+#### Upsert의 네이티브 충돌 처리
+
+SQLite 3.24.0 이상에서는 생성된 `@Upsert` DAO 함수가 네이티브 `INSERT ... ON CONFLICT` 문을 사용합니다.<br/>
+반환값이 없는 함수는 `ON CONFLICT DO UPDATE`를, 행 ID를 반환하는 함수는 `ON CONFLICT DO NOTHING`을 사용합니다.<br/>
+기존의 제약 예외를 이용한 대체 경로보다 의도가 SQL에 직접 드러나는 방식입니다.<br/>
+
+```kotlin
+@Dao
+interface WatchlistDao {
+    @Upsert
+    suspend fun upsert(item: WatchlistItem)
+
+    @Upsert
+    suspend fun upsertReturningId(item: WatchlistItem): Long
+}
+```
+
+다만 동작이 달라지는 경우가 있습니다.<br/>
+SQLite 3.24.0 이상에서 새 기본 키를 사용하면서 보조 `UNIQUE` 인덱스와 충돌하면, 이제 `SQLiteException`이 발생합니다.<br/>
+이전처럼 조용히 무시되거나 `-1`이 반환되지 않으므로, 보조 고유 키를 둔 테이블은 충돌 테스트를 다시 확인해야 합니다.<br/>
+
+#### 관계 조회와 자동 마이그레이션 수정
+
+키 컬럼에 `ColumnInfo.NOCASE` 정렬을 사용하고 저장된 값의 ASCII 대소문자가 다를 때, `@Relation` 조회에서 관련 행이 누락되던 문제가 수정되었습니다.<br/>
+기존 테이블에 인덱스를 추가하는 자동 마이그레이션은 테이블을 다시 만들지 않고 인덱스를 직접 생성합니다.<br/>
+데이터베이스를 연 직후의 쓰기가 다른 인스턴스에 무효화를 전파하지 못하던 경합 조건도 수정되었습니다.<br/>
+
+#### 의존성 적용
+
+릴리스 후보를 검증할 때는 런타임과 컴파일러 버전을 함께 맞춰야 합니다.<br/>
+
+```kotlin
+dependencies {
+    val room_version = "3.1.0-rc01"
+
+    implementation("androidx.room3:room3-runtime:$room_version")
+    ksp("androidx.room3:room3-compiler:$room_version")
+}
+```
+
+Room3의 SQLite 의존성은 사전 빌드된 2.8.0-rc01 아티팩트로 갱신되었습니다.<br/>
+
+#### 실무 관점
+
+MTS의 관심 종목이나 최근 조회 기록처럼 로컬에 저장되는 데이터는 열기 실패 시 사용자 안내와 복구 정책이 함께 정해져 있어야 합니다.<br/>
+릴리스 후보 단계이므로 운영 버전에 바로 올리기보다, `@Upsert` 충돌과 자동 마이그레이션을 중심으로 별도 브랜치에서 검증하는 순서가 안전합니다.<br/>
+특히 보조 고유 인덱스가 있는 테이블은 예외 발생 경로를 테스트에 추가해야 합니다.<br/>
+
+### 마치며
+
+Room3 3.1.0-rc01은 데이터베이스 열기 실패를 다룰 진입점을 추가하고, `@Upsert`와 마이그레이션의 세부 동작을 다듬은 후보 릴리스입니다.<br/>
+정식 버전이 공개되기 전에 충돌 조건과 복구 정책을 점검해 두면 전환 비용을 줄일 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

@@ -1,0 +1,72 @@
+---
+slug: activity-1131-report-fully-drawn
+title: "AndroidX Activity 1.13.1: reportFullyDrawn 예외 처리 수정"
+authors: [way]
+tags: [android, activity, androidx, jetpack, performance]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 18일에 공개된 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+앱 시작 성능을 측정할 때는 첫 화면이 그려진 시점과 실제 콘텐츠까지 준비된 시점을 구분해야 합니다.<br/>
+`reportFullyDrawn()`은 비동기 로딩까지 끝난 뒤 완전 표시 시점을 시스템에 알리는 역할을 합니다.<br/>
+이 신호가 예외로 중단되면 성능 측정의 기준점이 흔들릴 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/iHe7mA9M9SsyQ/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Activity 1.13.1 살펴보기
+
+이번 버전은 `activity`, `activity-compose`, `activity-ktx` 세 아티팩트가 함께 1.13.1로 공개되었습니다.<br/>
+릴리스 노트에 명시된 수정은 한 가지입니다.<br/>
+
+#### reportFullyDrawn 예외 처리
+
+`ComponentActivity.reportFullyDrawn()`이 프레임워크에서 발생한 `SecurityException`을 처리하도록 변경되었습니다.<br/>
+예외가 발생하더라도 `FullyDrawnReporter` 상태는 계속 갱신됩니다.<br/>
+즉, 시스템 호출이 실패하는 상황에서도 라이브러리 내부의 완료 상태가 어긋나지 않도록 정리된 것입니다.<br/>
+
+#### 의존성 적용
+
+Kotlin DSL에서는 다음과 같이 버전을 올릴 수 있습니다.<br/>
+
+```kotlin
+dependencies {
+    val activity_version = "1.13.1"
+
+    implementation("androidx.activity:activity:$activity_version")
+    implementation("androidx.activity:activity-ktx:$activity_version")
+    implementation("androidx.activity:activity-compose:$activity_version")
+}
+```
+
+Compose 화면에서는 콘텐츠 준비가 끝난 조건을 `ReportDrawnWhen`으로 전달할 수 있습니다.<br/>
+
+```kotlin
+import androidx.activity.compose.ReportDrawnWhen
+
+@Composable
+fun HomeScreen(contentComposed: Boolean) {
+    ReportDrawnWhen { contentComposed }
+
+    // 화면 콘텐츠를 표시합니다.
+}
+```
+
+#### 실무 관점
+
+MTS처럼 시작 화면에서 시세와 계좌 정보를 함께 불러오는 앱은 완전 표시 시점의 정의가 중요합니다.<br/>
+데이터가 준비되기 전에 신호를 보내면 실제 체감보다 빠르게 측정되고, 반대로 늦게 보내면 병목이 과장될 수 있습니다.<br/>
+이번 수정은 호출 방식을 바꾸는 변경이 아니므로, 기존 측정 지점을 유지한 채 패치 버전을 적용하고 시작 성능 지표를 비교하는 방식이 적합합니다.<br/>
+
+### 마치며
+
+Activity 1.13.1은 완전 표시 신호가 예외 상황에서도 일관되게 처리되도록 다듬은 패치 릴리스입니다.<br/>
+시작 성능을 측정하는 프로젝트라면 작은 수정이라도 기준점의 안정성을 위해 적용을 검토할 만합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/Ala8Pjo4RN9kY/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
