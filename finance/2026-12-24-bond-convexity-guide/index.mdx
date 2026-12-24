@@ -1,0 +1,62 @@
+---
+slug: bond-convexity-guide
+title: "채권 볼록성 이해하기 — 듀레이션만으로 부족한 이유"
+authors: [way]
+tags: [finance, 금융개념, 채권, 볼록성, 듀레이션]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+이번 글에서는 채권 가격 변동을 설명하는 볼록성의 개념을 정리해드리겠습니다.<br/>
+
+### 배경
+
+채권 가격은 시장금리와 반대로 움직입니다.<br/>
+듀레이션은 금리 변화에 대한 가격 민감도를 직선으로 근사한 값입니다.<br/>
+그러나 실제 가격과 금리의 관계는 곡선 형태이므로, 금리 변화가 클수록 근사 오차가 커집니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2NmNTU0cDg4bmhlZG5peHNpZmZyZnI3MTAwbndlN3Rra292YXp6dCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/26FPJGjhefSJuaRhu/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 본론
+
+#### 듀레이션 근사의 한계
+
+듀레이션이 5인 채권은 금리가 1%포인트 오르면 가격이 약 5% 하락하는 것으로 근사됩니다.<br/>
+반대로 금리가 1%포인트 내리면 가격이 약 5% 상승하는 것으로 근사됩니다.<br/>
+실제로는 금리 하락 시 가격 상승 폭이, 금리 상승 시 하락 폭보다 조금 더 크게 나타납니다.<br/>
+이 곡률의 정도를 나타내는 값이 볼록성입니다.<br/>
+
+#### 계산 예시
+
+가격 변화율은 다음 근사식으로 표현할 수 있습니다.<br/>
+
+`가격 변화율 ≈ -듀레이션 × 금리 변화 + 0.5 × 볼록성 × (금리 변화)^2`
+
+예를 들어 듀레이션이 5이고 볼록성이 40인 채권을 가정해 보겠습니다.<br/>
+금리가 1%포인트 하락하면 듀레이션 효과는 +5%입니다.<br/>
+볼록성 효과는 0.5에 40과 0.0001을 곱한 +0.2%가 됩니다.<br/>
+따라서 가격 상승률은 약 5.2%로 근사됩니다.<br/>
+금리가 1%포인트 상승하면 가격 변화율은 약 -4.8%로 근사됩니다.<br/>
+
+#### 볼록성이 큰 채권의 특징
+
+만기가 길고 표면금리가 낮은 채권일수록 볼록성이 커지는 경향이 있습니다.<br/>
+볼록성이 크면 금리 변동이 클 때 가격 방어와 상승 참여가 모두 유리해집니다.<br/>
+다만 시장에서는 이런 특성이 가격에 반영되어 수익률이 낮아질 수 있습니다.<br/>
+채권 기초 개념은 [한국은행](https://www.bok.or.kr) 경제용어사전에서 확인할 수 있습니다.<br/>
+
+### 투자에서 확인할 점
+
+채권형 상품을 볼 때는 듀레이션과 함께 평균 만기와 신용등급을 확인하시기 바랍니다.<br/>
+금리 변동 폭이 큰 시기에는 볼록성 차이가 수익률 차이로 이어질 수 있습니다.<br/>
+수수료와 환헤지 비용도 최종 수익률에 영향을 줍니다.<br/>
+
+### 마치며
+
+볼록성은 듀레이션 근사를 보완해 채권 가격의 곡선 관계를 설명합니다.<br/>
+금리 변화가 클수록 두 지표를 함께 확인하시기를 권해드립니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2NmNTU0cDg4bmhlZG5peHNpZmZyZnI3MTAwbndlN3Rra292YXp6dCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/PKyG8ZqXfpUOxAa2tn/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
