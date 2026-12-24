@@ -1,0 +1,82 @@
+---
+slug: biometric-140-compose
+title: AndroidX Biometric 1.4.0과 Compose 생체인증 살펴보기
+authors: [way]
+tags: [android, biometric, jetpack-compose, authentication, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 AndroidX Biometric 1.4.0에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+생체인증은 로그인뿐 아니라 이체와 주문처럼 민감한 거래를 확인하는 단계에서도 사용됩니다.<br/>
+기존에는 화면 구조에 따라 `FragmentActivity`를 준비해야 하는 경우가 있었고, 인증 결과를 여러 콜백으로 나누어 처리해야 했습니다.<br/>
+2026년 12월 15일 [Android Developers Blog](https://developer.android.com/blog/posts/androidx-biometric-libraries-jetpack-compose-android)에서는 AndroidX Biometric 1.4.0과 새로운 AndroidX Biometric Compose 1.4.0이 소개되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/wAEJA6AVHmFBoIt1vl/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Biometric 1.4.0 살펴보기
+
+이번 버전은 `androidx.biometric:biometric`과 `androidx.biometric:biometric-compose` 두 아티팩트로 나뉩니다.<br/>
+
+```toml
+[versions]
+biometric = "1.4.0"
+
+[libraries]
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
+```
+
+#### Compose와 Activity에서 바로 호출하기
+
+Compose 화면이나 `ComponentActivity`에서 인증을 시작할 수 있어 별도의 `FragmentActivity` 래퍼가 필요하지 않습니다.<br/>
+결과도 성공과 오류, 사용자 지정 대체 수단 선택을 하나의 최종 결과로 받을 수 있습니다.<br/>
+
+```kotlin
+sealed interface AuthUiState {
+    data object Idle : AuthUiState
+    data object Success : AuthUiState
+    data class Error(val message: String) : AuthUiState
+    data class FallbackSelected(val id: String) : AuthUiState
+}
+```
+
+#### 컴파일 시점의 조합 검사
+
+요청 빌더가 다시 설계되어 암호화 키와 약한 생체인증처럼 함께 사용할 수 없는 조합을 컴파일 시점에 막는 방향으로 개선되었습니다.<br/>
+화면 회전이나 폴더블 전환, 분할 화면에서도 프롬프트 연결이 자동으로 유지됩니다.<br/>
+
+#### 프롬프트 내용과 대체 수단
+
+프롬프트 본문에 글머리 목록을 표시할 수 있고, 아이콘이 있는 사용자 지정 대체 버튼을 최대 네 개까지 제공할 수 있습니다.<br/>
+예를 들어 거래 요약을 목록으로 보여주고 비밀번호나 QR 코드 인증을 대체 수단으로 연결하는 구성이 가능합니다.<br/>
+암호화 지원에는 `KeyAgreement`와 `PresentationSession`이 확장되었고, Wear OS 자격 증명 처리도 자동으로 지원됩니다.<br/>
+
+### 실무 관점
+
+기존 `BiometricPrompt` 구현은 새 API와 함께 계속 사용할 수 있으므로 전체 화면을 한 번에 바꿀 필요는 없습니다.<br/>
+실무 프로젝트에서는 로그인 화면 한 곳부터 적용해 성공과 취소, 잠금, 대체 수단 선택을 각각 검증하는 방식이 안전합니다.<br/>
+기존에 실험용 `biometric-ktx`를 사용했다면 Kotlin 지원이 본체와 Compose 라이브러리에 포함되었으므로 의존성 제거를 함께 검토해야 합니다.<br/>
+
+```kotlin
+// 점검 순서 예시
+val checks = listOf(
+    "성공 시 거래 확인 단계로 이동",
+    "취소 시 거래를 실행하지 않음",
+    "대체 수단 선택 시 별도 인증으로 이동",
+    "회전 후에도 결과가 한 번만 전달됨",
+)
+```
+
+### 마치며
+
+Biometric 1.4.0은 Compose 중심 화면 구조에 맞춰 생체인증 호출과 결과 처리를 단순화한 버전입니다.<br/>
+점진적으로 도입할 수 있으므로, 민감한 거래 화면부터 작은 범위로 검증해 적용하는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTF1dnoxanFxbTFkYXdmbzF1eHlncmZkMDBiZGJ4OXI1N2lkNGI2cSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/l1J9MpthOkxEmmTG8/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

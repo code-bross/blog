@@ -1,0 +1,72 @@
+---
+slug: art-time-based-gc
+title: Android 18 ART 시간 기반 GC 트리거 살펴보기
+authors: [way]
+tags: [android, art, garbage-collection, performance, memory]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Android 18의 시간 기반 GC 트리거에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+GC가 언제 실행되는지는 앱의 메모리 사용량과 CPU 비용에 직접 영향을 줍니다.<br/>
+할당이 많은 구간에서는 힙을 너무 자주 정리하면 비용이 커지고, 반대로 유휴 상태에서는 사용하지 않는 메모리를 오래 들고 있을 이유가 없습니다.<br/>
+[Android 18 릴리스 노트](https://developer.android.com/about/versions/18/release-notes)에 따르면 ART는 Android 18에서 시간 기반 GC 트리거를 기본으로 활성화합니다.<br/>
+Beta 2는 2026년 12월 17일 공개되었으며 빌드는 `DP21.261204.009`입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExODVmMGJjdDYyMThmYzR4NDV2b3Bzemd2MWV0Z215bHdndjk0czhnaCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/acttIrNAHaoco/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 시간 기반 GC 살펴보기
+
+#### 할당 속도와 지난 시간을 함께 반영하기
+
+새 방식은 할당 속도와 이전 수집 이후 지난 시간을 함께 고려해 동시 GC 주기를 조정합니다.<br/>
+앱이 유휴 상태가 되면 사용하지 않는 힙 메모리를 회수하는 동작도 포함됩니다.<br/>
+별도의 코드 변경은 필요하지 않습니다.<br/>
+
+#### 수동 GC 호출 피하기
+
+유휴 시점에 `System.gc()`를 직접 호출하는 코드는 점검 대상입니다.<br/>
+ART가 도달할 수 없는 할당을 더 낮은 CPU 비용으로 자동 회수하므로 수동 호출의 이점이 줄어듭니다.<br/>
+
+```kotlin
+// 점검 대상 예시
+fun onIdle() {
+    // System.gc() 직접 호출은 제거를 검토합니다.
+    releaseUiCaches()
+}
+```
+
+#### 메모리 수치 해석 바꾸기
+
+`Runtime.totalMemory()`를 GC 시점 예측에 사용하면 안 됩니다.<br/>
+이 값은 힙 성장 한계를 나타내며, 실제 할당 footprint는 `totalMemory() - freeMemory()`와 `dumpsys meminfo`의 `Heap Alloc`으로 확인해야 합니다.<br/>
+
+```kotlin
+val runtime = Runtime.getRuntime()
+val liveFootprint = runtime.totalMemory() - runtime.freeMemory()
+
+println("liveFootprint=$liveFootprint")
+```
+
+```bash
+adb shell dumpsys meminfo <package-name>
+```
+
+### 실무 관점
+
+실시간 시세처럼 할당이 계속 발생하는 화면과, 조회 후 오래 머무는 화면은 GC 양상이 다르게 나타날 수 있습니다.<br/>
+프로파일링 결과를 비교할 때는 Android 버전과 기기, 측정 구간을 함께 기록해야 합니다.<br/>
+특히 메모리 지표를 자체 로그로 수집하고 있다면 `totalMemory()` 기반 임계값이 Android 18에서도 같은 의미를 갖는지 먼저 확인해야 합니다.<br/>
+
+### 마치며
+
+시간 기반 GC 트리거는 할당량만이 아니라 시간까지 고려해 메모리와 CPU 비용의 균형을 맞추는 변화입니다.<br/>
+코드 변경은 필요하지 않지만, 수동 GC 호출과 메모리 수치 해석은 미리 점검할 가치가 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExNjZocmx4Y3g3anY2a25wY2dueW9mdWFyODlkYXN6amRoOWd0aTl6cCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Q0SSMNqWsl7QgtE35z/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
