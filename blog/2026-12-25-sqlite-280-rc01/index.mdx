@@ -1,0 +1,95 @@
+---
+slug: sqlite-280-rc01
+title: "AndroidX SQLite 2.8.0-rc01: Room 아래 계층의 릴리스 후보 점검"
+authors: [way]
+tags: [android, sqlite, room, kotlin-multiplatform, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 AndroidX SQLite 2.8.0-rc01에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+AndroidX SQLite는 SQLite에 접근하는 라이브러리를 만들 때 사용하는 추상 인터페이스와 기본 구현을 제공합니다.<br/>
+대부분의 앱은 그 위에 있는 Room을 사용하지만, 드라이버와 연결 계층의 변화는 Room을 쓰는 프로젝트에도 간접적으로 영향을 줍니다.<br/>
+2026년 12월 18일 [AndroidX SQLite 릴리스 노트](https://developer.android.com/jetpack/androidx/releases/sqlite#2.8.0-rc01)에서는 2.8.0-rc01이 공개되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/y9LaMdewYG4jnmQjbv/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### SQLite 2.8.0-rc01 살펴보기
+
+현재 안정 버전은 2.7.1이며, 2.8.0-rc01은 다음 마이너 버전을 앞둔 릴리스 후보입니다.<br/>
+릴리스 노트에서는 직전 알파인 2.8.0-alpha04 이후 큰 변경이 없다고 안내합니다.<br/>
+
+```toml
+[versions]
+androidx-sqlite = "2.8.0-rc01"
+
+[libraries]
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidx-sqlite" }
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
+```
+
+#### 알파 단계에서 확정된 변경
+
+2.8.0-alpha04에서는 Kotlin 2.5가 더 이상 지원하지 않는 `watchosArm32` 타깃이 제거되었습니다.<br/>
+2.8.0-alpha03에서는 라이브러리가 Kotlin 2.2를 대상으로 하며 `kotlinc` 2.2가 필요하다는 점이 명시되었습니다.<br/>
+안드로이드 앱만 운영하는 프로젝트에는 직접 영향이 작지만, 공통 모듈을 여러 플랫폼으로 확장하는 경우에는 타깃 목록을 다시 확인해야 합니다.<br/>
+
+```kotlin
+kotlin {
+    androidTarget()
+    iosArm64()
+    iosSimulatorArm64()
+}
+```
+
+#### Room과의 관계
+
+공식 문서에서는 일반적인 데이터베이스 접근에 Room 사용을 함께 검토하라고 안내합니다.<br/>
+Room은 SQLite 위에 추상화 계층을 제공해 질의와 스키마 관리를 더 안전하게 다룰 수 있게 합니다.<br/>
+직접 드라이버를 구현하거나 Room의 드라이버 설정을 바꾸는 경우가 아니라면, 앱 코드에서 SQLite 아티팩트만 따로 올리는 방식은 신중하게 검토해야 합니다.<br/>
+
+```kotlin
+val database = Room.databaseBuilder(
+    context,
+    AppDatabase::class.java,
+    "app.db",
+).build()
+```
+
+#### 릴리스 후보를 확인하는 방법
+
+릴리스 후보는 안정 버전에 가까운 단계이지만, 운영 앱에 바로 넣기 전에는 마이그레이션과 복원 경로를 함께 검증해야 합니다.<br/>
+특히 기존 데이터베이스 파일을 그대로 여는 경우와 앱을 새로 설치한 경우를 나누어 확인하는 편이 좋습니다.<br/>
+
+```kotlin
+@Test
+fun openExistingDatabase() {
+    val database = Room.databaseBuilder(
+        context,
+        AppDatabase::class.java,
+        "app.db",
+    ).build()
+
+    database.openHelper.writableDatabase
+    database.close()
+}
+```
+
+### 실무 관점
+
+MTS처럼 로컬 캐시와 설정값이 많은 앱에서는 버전 숫자보다 기존 파일이 열리는지와 마이그레이션이 끝나는지가 더 중요합니다.<br/>
+Room 버전을 올리는 일정과 SQLite 릴리스 후보를 시험하는 일정을 분리하면 문제가 생겼을 때 원인을 좁히기 쉽습니다.<br/>
+공통 모듈이 있다면 Kotlin 버전과 지원 타깃이 빌드 환경과 맞는지도 함께 확인해야 합니다.<br/>
+
+### 마치며
+
+SQLite 2.8.0-rc01은 큰 기능 추가보다 2.8.0 안정 버전을 앞둔 점검 단계에 가깝습니다.<br/>
+Room 아래 계층의 변화를 미리 확인해 두면 안정 버전이 공개되었을 때 적용 범위를 빠르게 판단할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/eUdkOl4gYZ3p8D1PAM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

@@ -1,0 +1,85 @@
+---
+slug: media3-1120-rc02
+title: "Media3 1.12.0-rc02: 오프로드 오디오 위치와 MediaRouter 제약"
+authors: [way]
+tags: [android, media3, exoplayer, mediarouter, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Media3 1.12.0-rc02에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Media3는 ExoPlayer를 중심으로 동영상과 오디오 재생, 미디어 세션, Cast 연동을 제공하는 라이브러리입니다.<br/>
+재생 위치가 실제 소리와 어긋나면 진행 바와 자막, 구간 반복 같은 기능이 함께 흔들립니다.<br/>
+2026년 12월 21일 [Media3 릴리스 노트](https://developer.android.com/jetpack/androidx/releases/media3#1.12.0-rc02)에서는 1.12.0-rc02와 안정 버전 1.11.2가 함께 공개되었습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/sR0DqN0Zb3j86d2pPL/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Media3 1.12.0-rc02 살펴보기
+
+이번 릴리스 후보는 새 기능보다 재생 위치와 의존성 조합에서 발생하는 오류를 줄이는 데 초점이 있습니다.<br/>
+
+```toml
+[versions]
+media3 = "1.12.0-rc02"
+
+[libraries]
+androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+androidx-media3-cast = { module = "androidx.media3:media3-cast", version.ref = "media3" }
+```
+
+#### 오프로드 오디오의 재생 위치
+
+연속 재생에서 오디오 오프로드를 사용할 때 `AudioTrack` 타임스탬프 조회가 곡 전환 뒤에도 10초 간격으로 이어지는 문제가 수정되었습니다.<br/>
+이 문제에서는 보고되는 재생 위치에서 최대 10초가 빠질 수 있었습니다.<br/>
+같은 수정은 안정 버전 1.11.2에도 포함되어 있어, 릴리스 후보를 쓰지 않는 프로젝트도 패치 버전으로 받을 수 있습니다.<br/>
+
+```kotlin
+val positionMs = player.currentPosition
+val durationMs = player.duration
+
+// 곡 전환 직후에도 위치 표시가 실제 재생 지점과 맞는지 확인합니다.
+progressBar.progress = positionMs.toInt()
+```
+
+#### MediaRouter 버전 제약
+
+세션 모듈에는 앱이 `androidx.mediarouter:mediarouter`를 함께 사용할 경우 1.9.1 이상을 요구하는 Gradle 의존성 제약이 추가되었습니다.<br/>
+이는 API 30 이상에서 경로 설명 번들을 풀 때 발생할 수 있는 `BadParcelableException`과 `ClassCastException`을 피하기 위한 조치입니다.<br/>
+Cast 확장 모듈도 MediaRouter 의존성을 1.9.1로 올렸습니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.media3:media3-session:1.12.0-rc02")
+    implementation("androidx.mediarouter:mediarouter:1.9.1")
+}
+```
+
+#### 시스템 출력 전환과 접근성
+
+MediaRouter 1.9.1 반영으로 시스템 출력 전환기에서 새로 보이는 경로를 선택할 때의 경합 상태가 수정되었습니다.<br/>
+알 수 없는 `Parcelable` 클래스나 예상과 다른 타입이 들어 있는 번들을 풀 때의 충돌도 함께 다뤄집니다.<br/>
+`MediaRouteChooserDialog`의 접근성 클릭 활성화 문제도 수정 대상에 포함됩니다.<br/>
+
+### 실무 관점
+
+MTS에서 동영상 교육 콘텐츠나 오디오 안내를 재생한다면 곡과 구간이 연속으로 넘어가는 화면부터 확인하는 편이 좋습니다.<br/>
+릴리스 후보를 바로 적용하기 어렵다면 안정 버전 1.11.2로 오디오 위치 수정만 먼저 받는 방법도 있습니다.<br/>
+Cast나 미디어 세션을 함께 쓰는 경우에는 의존성 트리에서 MediaRouter가 1.9.1 미만으로 고정되어 있지 않은지 확인해야 합니다.<br/>
+
+```bash
+./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+```
+
+### 마치며
+
+Media3 1.12.0-rc02는 오프로드 오디오의 위치 오차와 MediaRouter 조합에서 생기는 충돌을 줄이는 릴리스입니다.<br/>
+안정 버전을 유지하는 프로젝트도 1.11.2를 통해 핵심 수정을 받을 수 있어 적용 범위를 나누어 검토하기 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/WJwPaDb7k99MJqDKif/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
