@@ -1,0 +1,60 @@
+---
+slug: bid-ask-spread-liquidity-guide
+title: "호가 스프레드와 유동성 — 거래 비용을 읽는 법"
+authors: [way]
+tags: [finance, 금융개념, 호가, 유동성, 거래비용]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+이번 글에서는 매수 호가와 매도 호가의 차이인 스프레드가 거래 비용과 어떻게 연결되는지 설명해드리겠습니다.<br/>
+
+### 배경
+
+주식 화면의 현재가는 마지막으로 체결된 가격입니다.<br/>
+실제로 지금 사려면 가장 낮은 매도 호가를, 지금 팔려면 가장 높은 매수 호가를 마주하게 됩니다.<br/>
+두 가격의 차이가 호가 스프레드입니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmcycmt3eHNqaTU3eWIxY25sdzJhZXE4bDlhdnZlejQ2YXBqdnBocSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3ogwFW26qPF0Jgq03S/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 본론
+
+#### 스프레드 계산 예시
+
+매수 호가가 9,950원이고 매도 호가가 10,000원이라면 스프레드는 50원입니다.<br/>
+중간 가격인 9,975원을 기준으로 하면 스프레드 비율은 약 0.5%입니다.<br/>
+사고 곧바로 되파는 경우 이 차이만큼의 비용이 먼저 발생할 수 있습니다.<br/>
+
+| 구분 | 가격 | 의미 |
+| --- | --- | --- |
+| 매도 호가 | 10,000원 | 지금 살 때 제시된 가격 |
+| 중간 가격 | 9,975원 | 두 호가의 평균 |
+| 매수 호가 | 9,950원 | 지금 팔 때 제시된 가격 |
+
+#### 유동성과의 관계
+
+거래가 활발한 종목은 호가가 촘촘하게 쌓여 스프레드가 좁은 편입니다.<br/>
+거래량이 적은 종목은 호가 간격이 넓어 원하는 수량을 한 번에 체결하기 어려울 수 있습니다.<br/>
+큰 주문을 넣으면 여러 호가를 차례로 체결하면서 평균 체결 가격이 불리해질 수 있습니다.<br/>
+
+#### 시간대별 차이
+
+장 시작 직후와 마감 직전에는 주문이 몰려 스프레드가 일시적으로 넓어질 수 있습니다.<br/>
+휴장일 전후처럼 거래량이 줄어드는 구간에서도 같은 현상이 나타날 수 있습니다.<br/>
+지정가 주문을 사용하시면 체결 가격의 상한과 하한을 직접 정하실 수 있습니다.<br/>
+
+### 투자에서 확인할 점
+
+수수료와 세금만 보시면 실제 거래 비용을 과소평가하실 수 있습니다.<br/>
+주문 전에 최우선 호가와 호가 잔량을 함께 확인하시기 바랍니다.<br/>
+거래량이 적은 종목에서는 주문 수량을 나누는 방법도 검토하실 수 있습니다.<br/>
+
+### 마치며
+
+호가 스프레드는 눈에 잘 띄지 않지만 매매할 때마다 발생하는 비용입니다.<br/>
+유동성이 낮은 구간에서는 체결 가격까지 포함해 판단하시는 습관이 필요합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmcycmt3eHNqaTU3eWIxY25sdzJhZXE4bDlhdnZlejQ2YXBqdnBocSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ENhv4gGwR45vs4dhl2/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
