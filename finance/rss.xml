@@ -1,0 +1,779 @@
+<?xml version="1.0" encoding="utf-8"?><?xml-stylesheet type="text/xsl" href="rss.xsl"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+    <channel>
+        <title>Way Tech Blog Blog</title>
+        <link>https://code-bross.github.io/blog/finance</link>
+        <description>Way Tech Blog Blog</description>
+        <lastBuildDate>Sat, 26 Dec 2026 00:00:00 GMT</lastBuildDate>
+        <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+        <generator>https://github.com/jpmonette/feed</generator>
+        <language>ko</language>
+        <item>
+            <title><![CDATA[호가 스프레드와 유동성 — 거래 비용을 읽는 법]]></title>
+            <link>https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide</guid>
+            <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 매수 호가와 매도 호가의 차이인 스프레드가 거래 비용과 어떻게 연결되는지 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>주식 화면의 현재가는 마지막으로 체결된 가격입니다.<br>
+실제로 지금 사려면 가장 낮은 매도 호가를, 지금 팔려면 가장 높은 매수 호가를 마주하게 됩니다.<br>
+두 가격의 차이가 호가 스프레드입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmcycmt3eHNqaTU3eWIxY25sdzJhZXE4bDlhdnZlejQ2YXBqdnBocSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3ogwFW26qPF0Jgq03S/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="스프레드-계산-예시">스프레드 계산 예시<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EC%8A%A4%ED%94%84%EB%A0%88%EB%93%9C-%EA%B3%84%EC%82%B0-%EC%98%88%EC%8B%9C" class="hash-link" aria-label="스프레드 계산 예시에 대한 직접 링크" title="스프레드 계산 예시에 대한 직접 링크" translate="no">​</a></h4>
+<p>매수 호가가 9,950원이고 매도 호가가 10,000원이라면 스프레드는 50원입니다.<br>
+중간 가격인 9,975원을 기준으로 하면 스프레드 비율은 약 0.5%입니다.<br>
+사고 곧바로 되파는 경우 이 차이만큼의 비용이 먼저 발생할 수 있습니다.<br></p>
+<table><thead><tr><th>구분</th><th>가격</th><th>의미</th></tr></thead><tbody><tr><td>매도 호가</td><td>10,000원</td><td>지금 살 때 제시된 가격</td></tr><tr><td>중간 가격</td><td>9,975원</td><td>두 호가의 평균</td></tr><tr><td>매수 호가</td><td>9,950원</td><td>지금 팔 때 제시된 가격</td></tr></tbody></table>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="유동성과의-관계">유동성과의 관계<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EC%9C%A0%EB%8F%99%EC%84%B1%EA%B3%BC%EC%9D%98-%EA%B4%80%EA%B3%84" class="hash-link" aria-label="유동성과의 관계에 대한 직접 링크" title="유동성과의 관계에 대한 직접 링크" translate="no">​</a></h4>
+<p>거래가 활발한 종목은 호가가 촘촘하게 쌓여 스프레드가 좁은 편입니다.<br>
+거래량이 적은 종목은 호가 간격이 넓어 원하는 수량을 한 번에 체결하기 어려울 수 있습니다.<br>
+큰 주문을 넣으면 여러 호가를 차례로 체결하면서 평균 체결 가격이 불리해질 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="시간대별-차이">시간대별 차이<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EC%8B%9C%EA%B0%84%EB%8C%80%EB%B3%84-%EC%B0%A8%EC%9D%B4" class="hash-link" aria-label="시간대별 차이에 대한 직접 링크" title="시간대별 차이에 대한 직접 링크" translate="no">​</a></h4>
+<p>장 시작 직후와 마감 직전에는 주문이 몰려 스프레드가 일시적으로 넓어질 수 있습니다.<br>
+휴장일 전후처럼 거래량이 줄어드는 구간에서도 같은 현상이 나타날 수 있습니다.<br>
+지정가 주문을 사용하시면 체결 가격의 상한과 하한을 직접 정하실 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>수수료와 세금만 보시면 실제 거래 비용을 과소평가하실 수 있습니다.<br>
+주문 전에 최우선 호가와 호가 잔량을 함께 확인하시기 바랍니다.<br>
+거래량이 적은 종목에서는 주문 수량을 나누는 방법도 검토하실 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/bid-ask-spread-liquidity-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>호가 스프레드는 눈에 잘 띄지 않지만 매매할 때마다 발생하는 비용입니다.<br>
+유동성이 낮은 구간에서는 체결 가격까지 포함해 판단하시는 습관이 필요합니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmcycmt3eHNqaTU3eWIxY25sdzJhZXE4bDlhdnZlejQ2YXBqdnBocSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ENhv4gGwR45vs4dhl2/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>금융개념</category>
+            <category>호가</category>
+            <category>유동성</category>
+            <category>거래비용</category>
+        </item>
+        <item>
+            <title><![CDATA[예금자보호 한도 1억 원 — 금융회사별로 세는 기준]]></title>
+            <link>https://code-bross.github.io/blog/finance/deposit-protection-limit-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/deposit-protection-limit-guide</guid>
+            <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 예금자보호 한도가 1억 원으로 상향된 뒤 적용 기준을 어떻게 세는지 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>예금자보호제도는 금융회사가 영업정지나 파산으로 예금을 지급할 수 없을 때 보호 기관이 대신 지급하는 제도입니다.<br>
+<a href="https://www.korea.kr/multi/mediaNewsView.do?newsId=148952118" target="_blank" rel="noopener noreferrer" class="">정부 정책 안내</a>에 따르면 보호 한도는 2025년 9월 1일부터 5천만 원에서 1억 원으로 상향됐습니다.<br>
+가입 시점과 관계없이 상향된 한도가 적용됩니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcngyMnZld3F6YWU1cGRmbHZic2hlM245MHppa2lwZGE4YWdscXdpbSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/7JMFaaqRtn6K2jUd2O/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="한도는-금융회사별-1인당">한도는 금융회사별 1인당<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%ED%95%9C%EB%8F%84%EB%8A%94-%EA%B8%88%EC%9C%B5%ED%9A%8C%EC%82%AC%EB%B3%84-1%EC%9D%B8%EB%8B%B9" class="hash-link" aria-label="한도는 금융회사별 1인당에 대한 직접 링크" title="한도는 금융회사별 1인당에 대한 직접 링크" translate="no">​</a></h4>
+<p>한도는 계좌마다 따로 적용되지 않습니다.<br>
+한 사람이 한 금융회사에 맡긴 보호 대상 예금의 원금과 소정의 이자를 합쳐 1억 원까지 보호됩니다.<br>
+서로 다른 금융회사에 나눠 맡기면 금융회사별로 각각 한도가 적용됩니다.<br></p>
+<table><thead><tr><th>구분</th><th>적용 방식</th></tr></thead><tbody><tr><td>같은 금융회사 계좌 여러 개</td><td>합산해 1억 원까지</td></tr><tr><td>서로 다른 금융회사</td><td>금융회사별로 각각 1억 원까지</td></tr><tr><td>원금과 이자</td><td>합친 금액 기준</td></tr></tbody></table>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="보호-대상과-비대상">보호 대상과 비대상<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EB%B3%B4%ED%98%B8-%EB%8C%80%EC%83%81%EA%B3%BC-%EB%B9%84%EB%8C%80%EC%83%81" class="hash-link" aria-label="보호 대상과 비대상에 대한 직접 링크" title="보호 대상과 비대상에 대한 직접 링크" translate="no">​</a></h4>
+<p>예금과 적금처럼 원금 지급이 보장되는 상품이 보호 대상입니다.<br>
+주식과 채권, 펀드는 가격 변동 위험을 투자자가 부담하므로 예금자보호 대상이 아닙니다.<br>
+양도성 예금증서와 환매조건부 채권, 머니마켓펀드도 보호 대상에서 제외됩니다.<br>
+상품 설명서의 예금자보호 여부 표시를 가입 전에 확인하셔야 합니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="이자까지-고려한-배치">이자까지 고려한 배치<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EC%9D%B4%EC%9E%90%EA%B9%8C%EC%A7%80-%EA%B3%A0%EB%A0%A4%ED%95%9C-%EB%B0%B0%EC%B9%98" class="hash-link" aria-label="이자까지 고려한 배치에 대한 직접 링크" title="이자까지 고려한 배치에 대한 직접 링크" translate="no">​</a></h4>
+<p>원금이 1억 원에 가까우면 이자가 붙으면서 한도를 넘을 수 있습니다.<br>
+만기 이자를 포함해 한도 안에 들어오는지 계산하시는 것이 좋습니다.<br>
+퇴직연금과 연금저축은 일반 예금과 구분해 별도 한도가 적용되는 경우가 있으므로 상품별 안내를 확인하셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="개인-재무에서-확인할-점">개인 재무에서 확인할 점<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EA%B0%9C%EC%9D%B8-%EC%9E%AC%EB%AC%B4%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="개인 재무에서 확인할 점에 대한 직접 링크" title="개인 재무에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>연말에는 보유 예금이 어느 금융회사에 얼마나 모여 있는지 한 번 정리해 보시기 바랍니다.<br>
+한도를 넘는 금액이 있다면 금융회사를 나누는 방법을 검토하실 수 있습니다.<br>
+금리만 비교하시지 말고 보호 대상 여부와 만기 일정을 함께 보셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/deposit-protection-limit-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>예금자보호 한도는 금융회사별 1인당 원금과 이자를 합쳐 1억 원입니다.<br>
+계좌 수가 아니라 금융회사 단위로 합산한다는 점을 기억하시면 배치를 점검하기 쉬워집니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcngyMnZld3F6YWU1cGRmbHZic2hlM245MHppa2lwZGE4YWdscXdpbSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/l1xpR6suW9cznwb9cO/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>개인재무</category>
+            <category>예금자보호</category>
+            <category>예금</category>
+            <category>절세</category>
+        </item>
+        <item>
+            <title><![CDATA[12월 26일 시장 정리 — 성탄절 이후 주말과 연말 마지막 세 거래일]]></title>
+            <link>https://code-bross.github.io/blog/finance/weekend-market-review-dec26</link>
+            <guid>https://code-bross.github.io/blog/finance/weekend-market-review-dec26</guid>
+            <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 성탄절 휴장을 지난 12월 26일 주말을 맞아 직전 거래일 마감과 연말 마지막 세 거래일을 점검해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 25일은 국내외 증시가 함께 휴장했고, 12월 26일은 토요일입니다.<br>
+따라서 이번 주말의 출발점은 12월 24일 마감 수치가 됩니다.<br>
+연말에는 거래량이 줄어 같은 주문 규모에도 지수 변동이 크게 나타날 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExYmgwaDIwemR3ODZ4bmJmM2x1ajY1Y3NtMjl6c2xyZTVza3RqcjNlaiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/XGh7dxaptoF2UzJfPe/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="국내-마감-복기">국내 마감 복기<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EA%B5%AD%EB%82%B4-%EB%A7%88%EA%B0%90-%EB%B3%B5%EA%B8%B0" class="hash-link" aria-label="국내 마감 복기에 대한 직접 링크" title="국내 마감 복기에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>종가</th><th>전 거래일 대비</th></tr></thead><tbody><tr><td>코스피</td><td>5,246.43</td><td>+22.99 (+0.44%)</td></tr><tr><td>코스닥</td><td>737.23</td><td>-3.30 (-0.45%)</td></tr><tr><td>코스피200</td><td>803.61</td><td>+5.05 (+0.63%)</td></tr></tbody></table>
+<p>수치는 한국투자증권 MTS 시장 데이터를 기준으로 정리했습니다.<br>
+코스피는 이틀 연속 상승 마감했고, 코스닥은 하락 마감했습니다.<br>
+<a href="https://www.yna.co.kr/view/AKR20261224123251008" target="_blank" rel="noopener noreferrer" class="">연합뉴스 보도</a>에 따르면 한국거래소 정규장 기준 코스피에서 기관은 1조 5,442억 원을 순매수했습니다.<br>
+같은 기준 외국인 순매도는 3,930억 원, 개인 순매도는 1조 1,824억 원이었습니다.<br>
+집계 범위가 다른 통합 시세 기준 수급과는 금액이 다를 수 있으므로, 수급을 비교하실 때는 기준을 먼저 확인하셔야 합니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="미국-마감-복기">미국 마감 복기<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EB%AF%B8%EA%B5%AD-%EB%A7%88%EA%B0%90-%EB%B3%B5%EA%B8%B0" class="hash-link" aria-label="미국 마감 복기에 대한 직접 링크" title="미국 마감 복기에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>종가</th><th>전 거래일 대비</th></tr></thead><tbody><tr><td>나스닥 종합</td><td>25,187.15</td><td>+158.19 (+0.63%)</td></tr><tr><td>S&amp;P 500</td><td>7,430.93</td><td>+52.49 (+0.71%)</td></tr></tbody></table>
+<p>미국 증시는 12월 24일 조기 마감했고, 12월 25일은 크리스마스 휴장이었습니다.<br>
+미중 무역휴전 연장 소식이 투자 심리에 반영됐다는 보도가 이어졌습니다.<br>
+관련 내용은 <a href="https://www.channelnewsasia.com/business/wall-street-ends-higher-christmas-eve-trade-optimism-megacap-gains-6736541" target="_blank" rel="noopener noreferrer" class="">Channel News Asia 보도</a>에서도 확인하실 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="남은-일정">남은 일정<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EB%82%A8%EC%9D%80-%EC%9D%BC%EC%A0%95" class="hash-link" aria-label="남은 일정에 대한 직접 링크" title="남은 일정에 대한 직접 링크" translate="no">​</a></h4>
+<p>올해 국내 마지막 거래일은 12월 30일입니다.<br>
+12월 29일은 12월 결산법인의 배당락일이 될 수 있어 배당기준일을 공시로 확인하셔야 합니다.<br>
+12월 31일은 연말 휴장일입니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>다음 거래일에는 기관 매수가 이어지는지와 외국인 수급 방향이 바뀌는지를 함께 확인하시기 바랍니다.<br>
+거래량이 적은 구간에서는 장중 고점과 종가의 차이가 커질 수 있습니다.<br>
+배당을 목적으로 거래하실 경우에는 결제 일정과 배당기준일을 분리해 확인하셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/weekend-market-review-dec26#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 26일은 휴장과 주말이 이어지는 구간입니다.<br>
+연말 마지막 세 거래일의 일정과 수급 기준을 미리 정리해 두시면 판단을 차분하게 이어가실 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExaDF2ZDI2bmF1bnhvd2V5ODE0YWU1enBtanltZWF2MWl0Y3IzM2RjOSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ACKnJse02FgVjU15XJ/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>시장정리</category>
+            <category>코스피</category>
+            <category>코스닥</category>
+            <category>나스닥</category>
+        </item>
+        <item>
+            <title><![CDATA[OLED 디스플레이 산업 구조 — 패널에서 소재와 장비까지]]></title>
+            <link>https://code-bross.github.io/blog/finance/oled-display-industry-structure</link>
+            <guid>https://code-bross.github.io/blog/finance/oled-display-industry-structure</guid>
+            <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 OLED 디스플레이 산업이 패널, 소재, 장비로 어떻게 나뉘는지 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>OLED는 유기 발광 소재가 전류를 받아 스스로 빛을 내는 표시 방식입니다.<br>
+백라이트가 필요한 LCD와 달리 구조를 얇게 만들 수 있고, 검은색을 표현할 때 해당 화소를 끌 수 있습니다.<br>
+스마트폰에서 먼저 확산됐고, 태블릿과 노트북, 차량용 화면으로 적용 범위가 넓어지고 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExem5wanFjcjhxejgxNm5oaGEwN3p0NnU1ZzQybXd3NTA1bWZ4ZHNzNiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/NRtXoWq5W7VhT0o7lP/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="패널-제조">패널 제조<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%ED%8C%A8%EB%84%90-%EC%A0%9C%EC%A1%B0" class="hash-link" aria-label="패널 제조에 대한 직접 링크" title="패널 제조에 대한 직접 링크" translate="no">​</a></h4>
+<p>패널 기업은 기판 위에 박막 트랜지스터와 발광층, 봉지층을 쌓아 완성 패널을 만듭니다.<br>
+수율과 대형 기판 활용도가 원가 경쟁력을 좌우합니다.<br>
+고객사의 신제품 출시 일정에 따라 출하가 분기별로 크게 달라질 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="소재와-부품">소재와 부품<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%EC%86%8C%EC%9E%AC%EC%99%80-%EB%B6%80%ED%92%88" class="hash-link" aria-label="소재와 부품에 대한 직접 링크" title="소재와 부품에 대한 직접 링크" translate="no">​</a></h4>
+<p>발광 소재는 색 재현과 수명, 전력 효율에 직접 영향을 줍니다.<br>
+봉지 소재는 수분과 산소로부터 유기물을 보호하는 역할을 합니다.<br>
+구동 칩과 편광판, 커버 윈도우 같은 부품도 패널 가격의 일부를 구성합니다.<br></p>
+<table><thead><tr><th>구분</th><th>역할</th><th>확인할 점</th></tr></thead><tbody><tr><td>패널</td><td>완성 화면 제조</td><td>수율과 가동률</td></tr><tr><td>발광 소재</td><td>빛의 색과 효율 결정</td><td>고객 인증과 단가</td></tr><tr><td>장비</td><td>증착과 검사 공정</td><td>수주와 납품 일정</td></tr><tr><td>부품</td><td>구동과 보호 기능</td><td>채택 모델 수</td></tr></tbody></table>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="장비와-투자-사이클">장비와 투자 사이클<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%EC%9E%A5%EB%B9%84%EC%99%80-%ED%88%AC%EC%9E%90-%EC%82%AC%EC%9D%B4%ED%81%B4" class="hash-link" aria-label="장비와 투자 사이클에 대한 직접 링크" title="장비와 투자 사이클에 대한 직접 링크" translate="no">​</a></h4>
+<p>증착 장비는 진공 환경에서 유기 소재를 기판에 입히는 핵심 설비입니다.<br>
+패널 기업이 신규 라인을 결정하면 장비 발주가 먼저 발생하고, 소재 매출은 양산 이후에 늘어나는 구조입니다.<br>
+따라서 같은 산업 안에서도 매출이 인식되는 시점이 서로 다릅니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>OLED 관련 기업을 보실 때는 최종 제품의 판매량만으로 판단하시면 안 됩니다.<br>
+패널 가동률, 소재 채택 여부, 장비 수주의 납품 시점을 각각 나눠 확인하셔야 합니다.<br>
+기술 방식이 바뀌면 기존 설비의 활용도가 달라질 수 있다는 점도 함께 보셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/oled-display-industry-structure#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>OLED 산업은 패널 제조를 중심으로 소재와 장비의 매출 시점이 엇갈리는 구조입니다.<br>
+밸류체인의 어느 단계에 있는 기업인지를 먼저 구분하시면 실적 변동을 이해하기 쉬워집니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExem5wanFjcjhxejgxNm5oaGEwN3p0NnU1ZzQybXd3NTA1bWZ4ZHNzNiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/QsIak5nGv9JIYYI5p2/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>섹터해설</category>
+            <category>OLED</category>
+            <category>디스플레이</category>
+            <category>소재</category>
+        </item>
+        <item>
+            <title><![CDATA[윈도우 드레싱이란 — 연말 수급을 읽을 때 구분할 점]]></title>
+            <link>https://code-bross.github.io/blog/finance/window-dressing-yearend-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/window-dressing-yearend-guide</guid>
+            <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 연말마다 거론되는 윈도우 드레싱의 의미와 해석 시 주의점을 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>윈도우 드레싱은 평가 시점을 앞두고 보유 종목 구성을 보기 좋게 조정하는 행위를 가리키는 표현입니다.<br>
+주로 기관투자자의 분기 말이나 연말 포트폴리오 조정을 설명할 때 사용됩니다.<br>
+다만 실제 매매 동기는 외부에서 확정하기 어렵기 때문에, 표현 자체를 사실로 단정하시면 안 됩니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExc21zdXBjdDV1dXl2bXR5NzN6MXFub2UweG14dHAxc3dlMTh6bHkxaiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/4cVVJJaxxsCnvhupHJ/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="왜-연말에-거론되는가">왜 연말에 거론되는가<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EC%99%9C-%EC%97%B0%EB%A7%90%EC%97%90-%EA%B1%B0%EB%A1%A0%EB%90%98%EB%8A%94%EA%B0%80" class="hash-link" aria-label="왜 연말에 거론되는가에 대한 직접 링크" title="왜 연말에 거론되는가에 대한 직접 링크" translate="no">​</a></h4>
+<p>펀드와 기관은 정해진 기준일에 보유 내역과 운용 성과를 공시합니다.<br>
+성과가 좋았던 종목을 보유 목록에 남기거나, 부진했던 종목을 줄이면 평가 시점의 인상이 달라질 수 있습니다.<br>
+이 과정에서 특정 종목의 거래량이 평소보다 늘어날 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="다른-연말-매매와-구분하기">다른 연말 매매와 구분하기<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EB%8B%A4%EB%A5%B8-%EC%97%B0%EB%A7%90-%EB%A7%A4%EB%A7%A4%EC%99%80-%EA%B5%AC%EB%B6%84%ED%95%98%EA%B8%B0" class="hash-link" aria-label="다른 연말 매매와 구분하기에 대한 직접 링크" title="다른 연말 매매와 구분하기에 대한 직접 링크" translate="no">​</a></h4>
+<p>연말 매매에는 배당 수요, 지수 리밸런싱, 세금 관련 손익 조정, 연기금의 자산 배분처럼 여러 이유가 겹칩니다.<br>
+기관 순매수가 컸다는 사실만으로 윈도우 드레싱이라고 결론 내리실 수 없습니다.<br></p>
+<table><thead><tr><th>구분</th><th>가능한 배경</th><th>확인 자료</th></tr></thead><tbody><tr><td>배당 수요</td><td>배당기준일 전 보유 조정</td><td>배당 공시</td></tr><tr><td>리밸런싱</td><td>지수 편입과 제외 반영</td><td>지수 변경 공고</td></tr><tr><td>자산 배분</td><td>목표 비중 조정</td><td>연기금 공시</td></tr><tr><td>윈도우 드레싱</td><td>평가 시점 전 구성 조정</td><td>보유 내역 변화</td></tr></tbody></table>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="가격에-미치는-영향">가격에 미치는 영향<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EA%B0%80%EA%B2%A9%EC%97%90-%EB%AF%B8%EC%B9%98%EB%8A%94-%EC%98%81%ED%96%A5" class="hash-link" aria-label="가격에 미치는 영향에 대한 직접 링크" title="가격에 미치는 영향에 대한 직접 링크" translate="no">​</a></h4>
+<p>거래량이 적은 연말에는 같은 매수 규모에도 가격 변동이 커질 수 있습니다.<br>
+평가일이 지나면 조정 매매가 되돌려질 가능성도 있습니다.<br>
+따라서 하루의 급등락을 추세 변화와 같은 의미로 보시면 안 됩니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>연말 수급을 보실 때는 거래대금 수준과 매매 주체를 함께 확인하시기 바랍니다.<br>
+배당락일과 지수 변경일 같은 일정 요인이 겹치는지도 분리해 보셔야 합니다.<br>
+며칠 뒤 수급이 유지되는지를 확인하면 일시적 조정과 추세를 구분하기 쉬워집니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/window-dressing-yearend-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>윈도우 드레싱은 연말 포트폴리오 조정을 설명하는 개념이지만, 동기를 확정하는 증거는 아닙니다.<br>
+일정 요인과 거래량을 함께 보시는 것이 연말 수급 해석의 기본입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExc21zdXBjdDV1dXl2bXR5NzN6MXFub2UweG14dHAxc3dlMTh6bHkxaiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/nSkCEWH1UkxnuVNcpA/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>금융개념</category>
+            <category>윈도우드레싱</category>
+            <category>연말수급</category>
+            <category>기관투자자</category>
+        </item>
+        <item>
+            <title><![CDATA[콘탱고와 백워데이션 — 선물 가격 곡선이 만드는 차이]]></title>
+            <link>https://code-bross.github.io/blog/finance/contango-backwardation-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/contango-backwardation-guide</guid>
+            <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 선물 가격 구조를 설명하는 콘탱고와 백워데이션 개념을 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>선물 가격은 만기가 다른 계약마다 따로 형성됩니다.<br>
+가까운 만기의 가격과 먼 만기의 가격을 이으면 하나의 곡선이 됩니다.<br>
+이 곡선의 방향에 따라 콘탱고와 백워데이션으로 구분합니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExa3l1emVheDM3NWluY3puNGdnbXB4YW95cXdvZGoxY2VkM2RyZ2xqOSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/0ZHakS7IQEhDCbRIeb/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="두-가지-곡선-형태">두 가지 곡선 형태<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EB%91%90-%EA%B0%80%EC%A7%80-%EA%B3%A1%EC%84%A0-%ED%98%95%ED%83%9C" class="hash-link" aria-label="두 가지 곡선 형태에 대한 직접 링크" title="두 가지 곡선 형태에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>가격 구조</th><th>주로 나타나는 상황</th></tr></thead><tbody><tr><td>콘탱고</td><td>먼 만기 가격이 가까운 만기보다 높음</td><td>보관 비용과 금리 부담이 반영될 때</td></tr><tr><td>백워데이션</td><td>가까운 만기 가격이 먼 만기보다 높음</td><td>당장 필요한 현물 수요가 강할 때</td></tr></tbody></table>
+<p>원유처럼 보관이 필요한 상품은 창고 비용과 자금 비용이 먼 만기 가격에 반영되기 쉽습니다.<br>
+반대로 공급 차질 우려가 커지면 가까운 만기 가격이 먼저 오르는 형태가 나타날 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="롤오버-비용이-생기는-이유">롤오버 비용이 생기는 이유<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EB%A1%A4%EC%98%A4%EB%B2%84-%EB%B9%84%EC%9A%A9%EC%9D%B4-%EC%83%9D%EA%B8%B0%EB%8A%94-%EC%9D%B4%EC%9C%A0" class="hash-link" aria-label="롤오버 비용이 생기는 이유에 대한 직접 링크" title="롤오버 비용이 생기는 이유에 대한 직접 링크" translate="no">​</a></h4>
+<p>선물을 계속 보유하려면 만기가 다가온 계약을 팔고 다음 만기 계약을 사야 합니다.<br>
+이 교체 과정을 롤오버라고 합니다.<br>
+가상의 예로 근월물을 100에 팔고 원월물을 102에 사면, 같은 수량을 유지해도 2만큼의 가격 차이가 발생합니다.<br>
+콘탱고 구조가 이어지면 이 차이가 반복되어 보유 비용으로 쌓일 수 있습니다.<br>
+반대로 백워데이션에서는 교체 과정에서 가격 차이가 유리하게 작용할 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="선물형-상품에서-확인할-점">선물형 상품에서 확인할 점<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EC%84%A0%EB%AC%BC%ED%98%95-%EC%83%81%ED%92%88%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="선물형 상품에서 확인할 점에 대한 직접 링크" title="선물형 상품에서 확인할 점에 대한 직접 링크" translate="no">​</a></h4>
+<p>원자재 선물에 투자하는 상장지수상품은 현물 가격이 아니라 선물 가격의 움직임을 따라갑니다.<br>
+따라서 현물 가격이 제자리여도 롤오버 비용 때문에 상품 가격이 달라질 수 있습니다.<br>
+상품 설명서에서 추종 지수와 롤오버 방식을 확인하시는 것이 좋습니다.<br>
+선물 시장의 기본 구조는 <a href="https://www.krx.co.kr/" target="_blank" rel="noopener noreferrer" class="">한국거래소</a> 자료에서도 확인하실 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>콘탱고와 백워데이션은 어느 쪽이 유리하다는 신호가 아니라 가격 구조의 설명입니다.<br>
+선물형 상품을 장기 보유하실 때는 현물 전망과 함께 곡선 형태를 확인하시기 바랍니다.<br>
+레버리지형 상품은 여기에 일별 수익률 추종 방식까지 겹치므로 구조를 더 꼼꼼히 보셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/contango-backwardation-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>콘탱고는 먼 만기가 비싼 구조, 백워데이션은 가까운 만기가 비싼 구조입니다.<br>
+롤오버 비용까지 포함해 상품 구조를 읽으시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMHN2aXZpdTJxOTk3enpuYzd2bXpyYWZwOG9xdHhraXkzOWE4MHJmMSZlcD12MV9jaGFubmVsc19zZWFyY2gmY3Q9cw/gevDVFkQLwKDvJNlr6/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>개념해설</category>
+            <category>선물</category>
+            <category>롤오버</category>
+        </item>
+        <item>
+            <title><![CDATA[게임 산업의 구조 — 플랫폼 비중과 수출로 읽는 시장]]></title>
+            <link>https://code-bross.github.io/blog/finance/game-industry-structure</link>
+            <guid>https://code-bross.github.io/blog/finance/game-industry-structure</guid>
+            <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 국내 게임 산업의 규모와 수익 구조를 통계 중심으로 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>게임은 국내 콘텐츠 산업에서 수출 비중이 큰 분야로 꼽힙니다.<br>
+문화체육관광부와 한국콘텐츠진흥원이 발간한 「2025 대한민국 게임백서」는 2024년 국내 게임산업 매출을 23조 8,515억 원으로 집계했습니다.<br>
+이는 전년 대비 3.9% 증가한 수치입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOXVlazdxMml2c2EyNTdzamtlbG9kY2wybXc1c2dnNzFqNWw1NHg3MCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/14hVsVZomE4hj2/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="플랫폼별-매출-비중">플랫폼별 매출 비중<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%ED%94%8C%EB%9E%AB%ED%8F%BC%EB%B3%84-%EB%A7%A4%EC%B6%9C-%EB%B9%84%EC%A4%91" class="hash-link" aria-label="플랫폼별 매출 비중에 대한 직접 링크" title="플랫폼별 매출 비중에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>플랫폼</th><th>2024년 매출</th><th>비중</th></tr></thead><tbody><tr><td>모바일게임</td><td>14조 710억 원</td><td>59.0%</td></tr><tr><td>PC게임</td><td>6조 94억 원</td><td>25.2%</td></tr><tr><td>콘솔게임</td><td>1조 1,836억 원</td><td>5.0%</td></tr><tr><td>아케이드게임</td><td>2,759억 원</td><td>1.2%</td></tr></tbody></table>
+<p>모바일이 전체 매출의 절반 이상을 차지하는 구조입니다.<br>
+PC게임은 온라인게임과 PC방 매출을 포함하는 분류입니다.<br>
+플랫폼 비중은 기업별 매출 구성을 읽을 때 기준점으로 활용할 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="수출-구조">수출 구조<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%EC%88%98%EC%B6%9C-%EA%B5%AC%EC%A1%B0" class="hash-link" aria-label="수출 구조에 대한 직접 링크" title="수출 구조에 대한 직접 링크" translate="no">​</a></h4>
+<p>2024년 게임 수출액은 85억 346만 달러로 전년 대비 1.3% 증가했습니다.<br>
+한국 게임산업의 세계시장 점유율은 7.2%로 중국, 미국, 일본에 이어 4위로 집계됐습니다.<br>
+수출 지역별로는 중국 비중이 가장 크고 동남아시아와 북미가 뒤를 잇는 것으로 보도됐습니다.<br>
+수치는 <a href="https://www.mediapen.com/news/view/1146848" target="_blank" rel="noopener noreferrer" class="">게임백서 관련 보도</a>를 기준으로 정리했습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="수익이-만들어지는-방식">수익이 만들어지는 방식<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%EC%88%98%EC%9D%B5%EC%9D%B4-%EB%A7%8C%EB%93%A4%EC%96%B4%EC%A7%80%EB%8A%94-%EB%B0%A9%EC%8B%9D" class="hash-link" aria-label="수익이 만들어지는 방식에 대한 직접 링크" title="수익이 만들어지는 방식에 대한 직접 링크" translate="no">​</a></h4>
+<p>게임 기업의 매출은 신작 출시 시점에 크게 늘고 이후 라이브 서비스 운영으로 이어지는 형태가 일반적입니다.<br>
+모바일게임은 앱 마켓 수수료를 제외한 금액이 매출로 잡히는 경우가 많아, 총매출과 순매출의 구분이 필요합니다.<br>
+개발 인건비는 출시 전 비용으로 먼저 발생하므로, 신작 일정이 늦어지면 비용과 매출의 시차가 벌어질 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>게임 섹터를 볼 때는 신작 출시 일정과 기존 작품의 매출 유지 여부를 함께 확인하시기 바랍니다.<br>
+해외 매출 비중이 큰 기업은 환율과 지역별 규제 변화의 영향도 받습니다.<br>
+확률형 아이템 관련 제도 변화처럼 산업 전반에 적용되는 규칙도 점검 대상입니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/game-industry-structure#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>국내 게임 산업은 모바일 중심의 플랫폼 구조와 큰 수출 비중이 특징입니다.<br>
+통계의 기준 연도를 확인하면서 기업별 매출 구성을 대조하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExODc0MXhuNGpyOWw1ZnlrOGczNzYxODdheDd5N3BkeXhubm9obDNlNSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/mlg8SCdtcAUNpW1gn7/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>섹터해설</category>
+            <category>게임산업</category>
+            <category>콘텐츠</category>
+        </item>
+        <item>
+            <title><![CDATA[12월 25일 시장 정리 — 성탄절 휴장과 연말 마지막 거래 일정]]></title>
+            <link>https://code-bross.github.io/blog/finance/market-holiday-dec25</link>
+            <guid>https://code-bross.github.io/blog/finance/market-holiday-dec25</guid>
+            <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 성탄절 휴장일인 12월 25일을 맞아 직전 거래일 마감과 연말 거래 일정을 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 25일은 성탄절로 국내 증시가 휴장합니다.<br>
+미국 증시도 같은 날 크리스마스 휴장에 들어갑니다.<br>
+휴장일에는 지수가 움직이지 않으므로, 직전 거래일인 12월 24일 마감 수치가 연말 일정의 출발점이 됩니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExb3luM3psbDBtdGRrZDd0YWhuZ3h2eWh6M3ZsdXJkcWlsdG9ldW15eiZlcD12MV9jaGFubmVsc19zZWFyY2gmY3Q9Zw/jDPIzstbmzsGH9N4so/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="12월-24일-마감-복기">12월 24일 마감 복기<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#12%EC%9B%94-24%EC%9D%BC-%EB%A7%88%EA%B0%90-%EB%B3%B5%EA%B8%B0" class="hash-link" aria-label="12월 24일 마감 복기에 대한 직접 링크" title="12월 24일 마감 복기에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>종가</th><th>전 거래일 대비</th></tr></thead><tbody><tr><td>코스피</td><td>5,246.43</td><td>+22.99 (+0.44%)</td></tr><tr><td>코스닥</td><td>737.23</td><td>-3.30 (-0.45%)</td></tr><tr><td>원/달러 환율</td><td>1,335.4원</td><td>-3.5원</td></tr></tbody></table>
+<p>코스피는 이틀 연속 상승 마감했고, 코스닥은 약세로 마감했습니다.<br>
+수치는 한국투자증권 MTS 시장 데이터와 전일 보도를 기준으로 정리했습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="연말연초-거래-일정">연말·연초 거래 일정<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%EC%97%B0%EB%A7%90%EC%97%B0%EC%B4%88-%EA%B1%B0%EB%9E%98-%EC%9D%BC%EC%A0%95" class="hash-link" aria-label="연말·연초 거래 일정에 대한 직접 링크" title="연말·연초 거래 일정에 대한 직접 링크" translate="no">​</a></h4>
+<p><a href="https://www.krx.co.kr/" target="_blank" rel="noopener noreferrer" class="">한국거래소</a>가 12월 17일 발표한 연말 시장운영 일정에 따르면 올해 마지막 거래일은 12월 30일입니다.<br>
+12월 31일은 연말 휴장일로 지정돼 매매와 결제 모두 이뤄지지 않습니다.<br>
+2027년 첫 거래일인 1월 4일에는 증시 개장식에 따라 정규시장이 오전 10시에 열리고, 종료 시각은 오후 3시 30분으로 동일합니다.<br>
+일정 요약은 <a href="https://m.etoday.co.kr/news/view/2662324" target="_blank" rel="noopener noreferrer" class="">관련 보도</a>에서도 확인하실 수 있습니다.<br></p>
+<table><thead><tr><th>날짜</th><th>일정</th></tr></thead><tbody><tr><td>12월 25일(금)</td><td>성탄절 휴장</td></tr><tr><td>12월 28일(월)</td><td>정상 거래</td></tr><tr><td>12월 29일(화)</td><td>12월 결산법인 배당락일</td></tr><tr><td>12월 30일(수)</td><td>2026년 마지막 거래일</td></tr><tr><td>12월 31일(목)</td><td>연말 휴장일</td></tr><tr><td>2027년 1월 4일(월)</td><td>첫 거래일, 오전 10시 개장</td></tr></tbody></table>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="배당-일정에서-확인할-점">배당 일정에서 확인할 점<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%EB%B0%B0%EB%8B%B9-%EC%9D%BC%EC%A0%95%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="배당 일정에서 확인할 점에 대한 직접 링크" title="배당 일정에서 확인할 점에 대한 직접 링크" translate="no">​</a></h4>
+<p>배당기준일을 12월 31일로 정한 상장법인의 배당을 받으려면 결제 일정을 고려해 12월 28일까지 매수해야 합니다.<br>
+12월 29일은 배당락일로, 이날 매수한 주식은 이번 결산배당 대상에 포함되지 않습니다.<br>
+다만 배당기준일을 이듬해로 옮긴 기업도 있으므로, 보유 종목의 기준일은 공시로 따로 확인하셔야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>성탄절과 주말을 지나면 올해 남은 거래일은 12월 28일부터 30일까지 사흘입니다.<br>
+연말에는 거래량이 줄어 지수 변동이 실제보다 크게 보일 수 있습니다.<br>
+다음 거래일에는 외국인 수급 방향과 환율 움직임이 이어지는지를 함께 확인하시기 바랍니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/market-holiday-dec25#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 25일은 국내외 증시가 함께 쉬는 휴장일입니다.<br>
+연말 배당 일정과 마지막 거래일을 미리 확인해 두시면 일정 착오를 줄이실 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWt3b2dheG9haXJlaXFlbHpqdjRicnh0MnpzZXMyYTFiODBnbTZkMiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/ZBt04IjQsZqeHzpWJY/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>시장정리</category>
+            <category>코스피</category>
+            <category>휴장일</category>
+            <category>배당락</category>
+        </item>
+        <item>
+            <title><![CDATA[연말 순자산 점검 — 자산과 부채 목록부터 만들기]]></title>
+            <link>https://code-bross.github.io/blog/finance/yearend-net-worth-check</link>
+            <guid>https://code-bross.github.io/blog/finance/yearend-net-worth-check</guid>
+            <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 한 해를 마무리하며 순자산을 점검하는 방법을 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>소득이 늘어도 자산이 늘었는지는 별도로 확인해야 합니다.<br>
+순자산은 보유한 자산에서 갚아야 할 부채를 뺀 값입니다.<br>
+연말에 한 번 목록을 만들면 다음 해 재무 계획의 출발점이 됩니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExNzYwY2N0dXQ2MW1peW82eXluOXQzbHNsZHpodzI0YXlnYmo0NjN0cyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3ogwFLwQKvxfTsD38s/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="자산과-부채를-나눠-적기">자산과 부채를 나눠 적기<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EC%9E%90%EC%82%B0%EA%B3%BC-%EB%B6%80%EC%B1%84%EB%A5%BC-%EB%82%98%EB%88%A0-%EC%A0%81%EA%B8%B0" class="hash-link" aria-label="자산과 부채를 나눠 적기에 대한 직접 링크" title="자산과 부채를 나눠 적기에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>예시 항목</th></tr></thead><tbody><tr><td>금융자산</td><td>예금, 적금, 주식, 펀드, 연금 계좌</td></tr><tr><td>실물자산</td><td>거주 주택, 자동차</td></tr><tr><td>부채</td><td>주택담보대출, 신용대출, 할부 잔액</td></tr></tbody></table>
+<p>순자산은 <code>순자산 = 자산 합계 - 부채 합계</code>로 계산합니다.<br>
+자산은 현재 평가액 기준으로, 부채는 남은 원금 기준으로 적는 것이 원칙입니다.<br>
+전세보증금처럼 돌려받을 금액은 자산에, 돌려줘야 할 금액은 부채에 포함합니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="유동성을-따로-구분하기">유동성을 따로 구분하기<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EC%9C%A0%EB%8F%99%EC%84%B1%EC%9D%84-%EB%94%B0%EB%A1%9C-%EA%B5%AC%EB%B6%84%ED%95%98%EA%B8%B0" class="hash-link" aria-label="유동성을 따로 구분하기에 대한 직접 링크" title="유동성을 따로 구분하기에 대한 직접 링크" translate="no">​</a></h4>
+<p>순자산이 같아도 바로 쓸 수 있는 돈의 비중은 다를 수 있습니다.<br>
+예금과 상장 주식은 현금화가 빠르지만, 주택과 연금 계좌는 그렇지 않습니다.<br>
+비상자금이 몇 개월치 생활비에 해당하는지 함께 적어 두시면 좋습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="전년과-비교하기">전년과 비교하기<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EC%A0%84%EB%85%84%EA%B3%BC-%EB%B9%84%EA%B5%90%ED%95%98%EA%B8%B0" class="hash-link" aria-label="전년과 비교하기에 대한 직접 링크" title="전년과 비교하기에 대한 직접 링크" translate="no">​</a></h4>
+<p>순자산의 증감은 저축으로 늘어난 부분과 자산 가격 변동으로 늘어난 부분으로 나눌 수 있습니다.<br>
+가격 변동에 기댄 증가는 다음 해에 되돌려질 수 있습니다.<br>
+저축률이 유지되고 있는지를 확인하는 것이 점검의 핵심입니다.<br>
+<a href="https://fine.fss.or.kr/" target="_blank" rel="noopener noreferrer" class="">금융감독원 금융소비자포털</a>에서도 가계 재무 점검 자료를 확인하실 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="실무에서-확인할-점">실무에서 확인할 점<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EC%8B%A4%EB%AC%B4%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="실무에서 확인할 점에 대한 직접 링크" title="실무에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>목록을 만들 때는 계좌 잔액을 같은 날짜 기준으로 맞추시기 바랍니다.<br>
+가족 공동 자산과 부채는 합산 기준을 정해 매년 같은 방식으로 기록하는 것이 좋습니다.<br>
+부채 항목에서는 금리와 만기를 함께 적어 두면 상환 순서 판단에 도움이 됩니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/yearend-net-worth-check#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>순자산 점검은 자산과 부채 목록을 만드는 것에서 시작합니다.<br>
+연말에 한 번 기록해 두시면 다음 해 계획의 기준선이 됩니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2Nwc2JtOHZvMGMxNzMwMGxwMDE5dDBnc3BoeWZueXNja2tkdGEyNSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/O3Xkipk2aCFu4v4uFV/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>개인재무</category>
+            <category>순자산</category>
+            <category>연말점검</category>
+        </item>
+        <item>
+            <title><![CDATA[최대낙폭(MDD) 읽는 법 — 고점에서 얼마나 빠졌는가]]></title>
+            <link>https://code-bross.github.io/blog/finance/max-drawdown-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/max-drawdown-guide</guid>
+            <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 펀드와 지수의 위험을 설명할 때 자주 등장하는 최대낙폭 개념을 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>수익률만으로는 그 수익을 얻는 과정에서 얼마나 큰 하락을 견뎌야 했는지 알 수 없습니다.<br>
+최대낙폭은 영어로 Maximum Drawdown, 줄여서 MDD라고 표기합니다.<br>
+일정 기간 중 고점에서 저점까지 가장 크게 하락한 폭을 뜻합니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExdGxla2tiMHQ2azI0ajBpZDIwMW4zNmthY3NrbHhpZTk5OXJmNGVyZSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/26FPJGjhefSJuaRhu/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="계산-방법">계산 방법<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%EA%B3%84%EC%82%B0-%EB%B0%A9%EB%B2%95" class="hash-link" aria-label="계산 방법에 대한 직접 링크" title="계산 방법에 대한 직접 링크" translate="no">​</a></h4>
+<p>최대낙폭은 <code>MDD = (저점 가격 - 직전 고점 가격) / 직전 고점 가격</code>으로 계산합니다.<br>
+예를 들어 기준가격이 100에서 70까지 하락했다면 낙폭은 -30%입니다.<br>
+이후 가격이 다시 90까지 회복해도, 기간 내 최대낙폭은 -30%로 기록됩니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="하락과-회복은-대칭이-아닙니다">하락과 회복은 대칭이 아닙니다<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%ED%95%98%EB%9D%BD%EA%B3%BC-%ED%9A%8C%EB%B3%B5%EC%9D%80-%EB%8C%80%EC%B9%AD%EC%9D%B4-%EC%95%84%EB%8B%99%EB%8B%88%EB%8B%A4" class="hash-link" aria-label="하락과 회복은 대칭이 아닙니다에 대한 직접 링크" title="하락과 회복은 대칭이 아닙니다에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>하락 폭</th><th>원래 수준 회복에 필요한 상승 폭</th></tr></thead><tbody><tr><td>-10%</td><td>약 +11.1%</td></tr><tr><td>-30%</td><td>약 +42.9%</td></tr><tr><td>-50%</td><td>+100%</td></tr></tbody></table>
+<p>100이 70으로 줄면 -30%이지만, 70에서 100으로 돌아가려면 약 42.9%의 상승이 필요합니다.<br>
+하락 폭이 클수록 회복에 필요한 상승 폭이 더 빠르게 커지는 구조입니다.<br>
+최대낙폭을 함께 보는 이유가 여기에 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="기간을-함께-확인해야-합니다">기간을 함께 확인해야 합니다<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%EA%B8%B0%EA%B0%84%EC%9D%84-%ED%95%A8%EA%BB%98-%ED%99%95%EC%9D%B8%ED%95%B4%EC%95%BC-%ED%95%A9%EB%8B%88%EB%8B%A4" class="hash-link" aria-label="기간을 함께 확인해야 합니다에 대한 직접 링크" title="기간을 함께 확인해야 합니다에 대한 직접 링크" translate="no">​</a></h4>
+<p>최대낙폭은 측정 기간에 따라 값이 달라집니다.<br>
+최근 1년 기준 수치와 설정 이후 전체 기간 기준 수치는 서로 다른 의미입니다.<br>
+금융상품 설명 자료를 보실 때는 수익률과 최대낙폭의 기준 기간이 같은지 확인하시기 바랍니다.<br>
+<a href="https://www.fss.or.kr/" target="_blank" rel="noopener noreferrer" class="">금융감독원</a>의 금융소비자 정보에서도 상품별 위험 지표를 확인하실 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>최대낙폭은 과거의 하락 기록일 뿐 미래 하락의 상한을 보장하지 않습니다.<br>
+비슷한 수익률의 상품이라면 최대낙폭이 작았던 쪽이 하락 구간을 견디기 쉬웠다고 해석할 수 있습니다.<br>
+본인이 감당할 수 있는 하락 폭을 먼저 정해 두는 것이 순서입니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/max-drawdown-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>최대낙폭은 고점에서 저점까지의 가장 큰 하락을 보여주는 지표입니다.<br>
+수익률과 함께 기준 기간을 맞춰 비교하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZHRwbmRoZmphcjBka2xsdmF3a2V6anR0aTA0YTd0bzI2aGpvd2k4NyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/9UImwP6FGgIX6/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>개념해설</category>
+            <category>최대낙폭</category>
+            <category>리스크관리</category>
+        </item>
+        <item>
+            <title><![CDATA[자동차 산업과 피지컬 AI — CES를 앞둔 기술 경쟁 구조]]></title>
+            <link>https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure</link>
+            <guid>https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure</guid>
+            <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 자동차 산업에서 피지컬 AI가 주목받는 구조와 확인할 지표를 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>최근 자동차 업종에서는 완성차 판매량뿐 아니라 자율주행과 로봇 기술이 함께 거론됩니다.<br>
+피지컬 AI는 인공지능이 센서와 구동 장치를 통해 실제 물리 환경에서 동작하는 기술을 뜻합니다.<br>
+연초 기술 전시회인 CES를 앞두고 관련 기대가 업종 흐름에 반영되기도 합니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMm9uYnc4dnp1bTVyMHA1c3dlaWo3aXoyYm5sYTc0cm12eG51b2FhbCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/54MQN16KwQy8QLRFk0/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="자동차-산업의-가치-사슬">자동차 산업의 가치 사슬<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%EC%9E%90%EB%8F%99%EC%B0%A8-%EC%82%B0%EC%97%85%EC%9D%98-%EA%B0%80%EC%B9%98-%EC%82%AC%EC%8A%AC" class="hash-link" aria-label="자동차 산업의 가치 사슬에 대한 직접 링크" title="자동차 산업의 가치 사슬에 대한 직접 링크" translate="no">​</a></h4>
+<p>자동차 산업은 완성차 업체를 중심으로 부품, 전장, 소프트웨어 업체가 연결된 구조입니다.<br>
+전기차 전환 이후 배터리와 전력 반도체의 비중이 커졌습니다.<br>
+자율주행 단계가 높아질수록 카메라, 라이다, 차량용 반도체와 소프트웨어의 역할이 확대됩니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="피지컬-ai가-연결되는-지점">피지컬 AI가 연결되는 지점<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%ED%94%BC%EC%A7%80%EC%BB%AC-ai%EA%B0%80-%EC%97%B0%EA%B2%B0%EB%90%98%EB%8A%94-%EC%A7%80%EC%A0%90" class="hash-link" aria-label="피지컬 AI가 연결되는 지점에 대한 직접 링크" title="피지컬 AI가 연결되는 지점에 대한 직접 링크" translate="no">​</a></h4>
+<p>피지컬 AI의 핵심은 인지, 판단, 제어를 하나의 흐름으로 묶는 것입니다.<br>
+차량에서는 주행 보조와 자율주행으로, 공장에서는 협동 로봇과 물류 로봇으로 응용됩니다.<br>
+같은 센서와 연산 플랫폼을 여러 제품에 공유할 수 있는지가 원가 구조를 좌우합니다.<br>
+기술 동향은 <a href="https://www.ces.tech/" target="_blank" rel="noopener noreferrer" class="">CES</a> 공식 발표와 각 사 공시를 통해 확인할 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-지표">확인할 지표<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A7%80%ED%91%9C" class="hash-link" aria-label="확인할 지표에 대한 직접 링크" title="확인할 지표에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>지표</th><th>확인 내용</th></tr></thead><tbody><tr><td>판매량과 점유율</td><td>지역별 수요와 경쟁 구도</td></tr><tr><td>영업이익률</td><td>가격 경쟁과 원가 부담</td></tr><tr><td>연구개발비</td><td>소프트웨어와 전동화 투자 규모</td></tr><tr><td>수주 잔고</td><td>부품 업체의 향후 매출 가시성</td></tr></tbody></table>
+<p>전시회 발표는 기술 방향을 보여주지만, 양산 일정과 원가까지 함께 봐야 합니다.<br>
+개념 공개와 실제 매출 인식 사이에는 시간 차이가 존재합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>특정 기술 테마가 주목받을 때는 관련 매출이 실제로 발생하는 시점을 구분하시기 바랍니다.<br>
+완성차, 부품, 소프트웨어 업체는 같은 테마 안에서도 수익 구조가 서로 다릅니다.<br>
+분기 실적에서 연구개발비와 이익률이 함께 어떻게 움직이는지 확인하는 것이 좋습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/auto-physical-ai-ces-structure#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>피지컬 AI는 자동차 산업의 경쟁 축을 하드웨어에서 소프트웨어로 넓히고 있습니다.<br>
+발표 내용과 양산·실적 지표를 분리해 확인하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMm9uYnc4dnp1bTVyMHA1c3dlaWo3aXoyYm5sYTc0cm12eG51b2FhbCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/Pbowsw4rJns8YzwuxH/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>섹터해설</category>
+            <category>자동차</category>
+            <category>피지컬AI</category>
+            <category>CES</category>
+        </item>
+        <item>
+            <title><![CDATA[채권 볼록성 이해하기 — 듀레이션만으로 부족한 이유]]></title>
+            <link>https://code-bross.github.io/blog/finance/bond-convexity-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/bond-convexity-guide</guid>
+            <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 채권 가격 변동을 설명하는 볼록성의 개념을 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>채권 가격은 시장금리와 반대로 움직입니다.<br>
+듀레이션은 금리 변화에 대한 가격 민감도를 직선으로 근사한 값입니다.<br>
+그러나 실제 가격과 금리의 관계는 곡선 형태이므로, 금리 변화가 클수록 근사 오차가 커집니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2NmNTU0cDg4bmhlZG5peHNpZmZyZnI3MTAwbndlN3Rra292YXp6dCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/26FPJGjhefSJuaRhu/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="듀레이션-근사의-한계">듀레이션 근사의 한계<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EB%93%80%EB%A0%88%EC%9D%B4%EC%85%98-%EA%B7%BC%EC%82%AC%EC%9D%98-%ED%95%9C%EA%B3%84" class="hash-link" aria-label="듀레이션 근사의 한계에 대한 직접 링크" title="듀레이션 근사의 한계에 대한 직접 링크" translate="no">​</a></h4>
+<p>듀레이션이 5인 채권은 금리가 1%포인트 오르면 가격이 약 5% 하락하는 것으로 근사됩니다.<br>
+반대로 금리가 1%포인트 내리면 가격이 약 5% 상승하는 것으로 근사됩니다.<br>
+실제로는 금리 하락 시 가격 상승 폭이, 금리 상승 시 하락 폭보다 조금 더 크게 나타납니다.<br>
+이 곡률의 정도를 나타내는 값이 볼록성입니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="계산-예시">계산 예시<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EA%B3%84%EC%82%B0-%EC%98%88%EC%8B%9C" class="hash-link" aria-label="계산 예시에 대한 직접 링크" title="계산 예시에 대한 직접 링크" translate="no">​</a></h4>
+<p>가격 변화율은 다음 근사식으로 표현할 수 있습니다.<br></p>
+<p><code>가격 변화율 ≈ -듀레이션 × 금리 변화 + 0.5 × 볼록성 × (금리 변화)^2</code></p>
+<p>예를 들어 듀레이션이 5이고 볼록성이 40인 채권을 가정해 보겠습니다.<br>
+금리가 1%포인트 하락하면 듀레이션 효과는 +5%입니다.<br>
+볼록성 효과는 0.5에 40과 0.0001을 곱한 +0.2%가 됩니다.<br>
+따라서 가격 상승률은 약 5.2%로 근사됩니다.<br>
+금리가 1%포인트 상승하면 가격 변화율은 약 -4.8%로 근사됩니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="볼록성이-큰-채권의-특징">볼록성이 큰 채권의 특징<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EB%B3%BC%EB%A1%9D%EC%84%B1%EC%9D%B4-%ED%81%B0-%EC%B1%84%EA%B6%8C%EC%9D%98-%ED%8A%B9%EC%A7%95" class="hash-link" aria-label="볼록성이 큰 채권의 특징에 대한 직접 링크" title="볼록성이 큰 채권의 특징에 대한 직접 링크" translate="no">​</a></h4>
+<p>만기가 길고 표면금리가 낮은 채권일수록 볼록성이 커지는 경향이 있습니다.<br>
+볼록성이 크면 금리 변동이 클 때 가격 방어와 상승 참여가 모두 유리해집니다.<br>
+다만 시장에서는 이런 특성이 가격에 반영되어 수익률이 낮아질 수 있습니다.<br>
+채권 기초 개념은 <a href="https://www.bok.or.kr/" target="_blank" rel="noopener noreferrer" class="">한국은행</a> 경제용어사전에서 확인할 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>채권형 상품을 볼 때는 듀레이션과 함께 평균 만기와 신용등급을 확인하시기 바랍니다.<br>
+금리 변동 폭이 큰 시기에는 볼록성 차이가 수익률 차이로 이어질 수 있습니다.<br>
+수수료와 환헤지 비용도 최종 수익률에 영향을 줍니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/bond-convexity-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>볼록성은 듀레이션 근사를 보완해 채권 가격의 곡선 관계를 설명합니다.<br>
+금리 변화가 클수록 두 지표를 함께 확인하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2NmNTU0cDg4bmhlZG5peHNpZmZyZnI3MTAwbndlN3Rra292YXp6dCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/PKyG8ZqXfpUOxAa2tn/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>금융개념</category>
+            <category>채권</category>
+            <category>볼록성</category>
+            <category>듀레이션</category>
+        </item>
+        <item>
+            <title><![CDATA[12월 24일 시장 정리 — 코스피 5,246선 강보합 마감]]></title>
+            <link>https://code-bross.github.io/blog/finance/kospi-5246-dec24</link>
+            <guid>https://code-bross.github.io/blog/finance/kospi-5246-dec24</guid>
+            <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 12월 24일 국내 증시 마감 흐름과 확인할 지표를 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>성탄절 휴장을 하루 앞두고 거래가 줄어든 가운데, 코스피는 이틀 연속 상승 마감했습니다.<br>
+미국과 중국의 무역 휴전이 6개월 연장됐다는 소식이 투자심리 완화에 기여한 것으로 보도됐습니다.<br>
+다만 외국인이 다시 순매도로 돌아서면서 상승 폭은 제한됐습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExeXUwamo2dzFvcThmdzhidmhiZTdxMDNhbWZ4dGd1N3h6cGlhZTgzNiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/OHZ1gSUThmEso/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="지수와-환율-마감">지수와 환율 마감<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EC%A7%80%EC%88%98%EC%99%80-%ED%99%98%EC%9C%A8-%EB%A7%88%EA%B0%90" class="hash-link" aria-label="지수와 환율 마감에 대한 직접 링크" title="지수와 환율 마감에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>종가</th><th>전 거래일 대비</th></tr></thead><tbody><tr><td>코스피</td><td>5,246.43</td><td>+22.99 (+0.44%)</td></tr><tr><td>코스닥</td><td>737.23</td><td>-3.30 (-0.45%)</td></tr><tr><td>원/달러 환율</td><td>1,335.4원</td><td>-3.5원</td></tr></tbody></table>
+<p>코스피는 장 초반 5,293.32까지 올랐다가 상승 폭을 일부 반납했습니다.<br>
+코스닥은 상승 출발했으나 장중 하락으로 전환해 약세로 마감했습니다.<br>
+원/달러 환율은 오후 3시 30분 기준 1,335.4원으로 주간 거래를 마쳤습니다.<br>
+수치는 <a href="https://www.krx.co.kr/" target="_blank" rel="noopener noreferrer" class="">한국거래소</a>와 <a href="https://www.yna.co.kr/view/AKR20261224123251008" target="_blank" rel="noopener noreferrer" class="">연합뉴스</a> 보도를 기준으로 정리했습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="수급-흐름">수급 흐름<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EC%88%98%EA%B8%89-%ED%9D%90%EB%A6%84" class="hash-link" aria-label="수급 흐름에 대한 직접 링크" title="수급 흐름에 대한 직접 링크" translate="no">​</a></h4>
+<p>유가증권시장에서 기관은 1조 5,442억 원을 순매수했습니다.<br>
+반면 외국인은 3,930억 원, 개인은 1조 1,824억 원을 각각 순매도했습니다.<br>
+코스닥 시장에서는 외국인과 개인이 순매수하고 기관이 순매도했습니다.<br>
+유가증권시장 거래대금은 10조 3,798억 원으로 12월 하루 평균을 크게 밑돌았습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="업종-흐름">업종 흐름<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EC%97%85%EC%A2%85-%ED%9D%90%EB%A6%84" class="hash-link" aria-label="업종 흐름에 대한 직접 링크" title="업종 흐름에 대한 직접 링크" translate="no">​</a></h4>
+<p>통신, 증권, 운송장비·부품 업종이 강세를 보였습니다.<br>
+반면 금속, 기계·장비, 제약, 화학 업종은 약세를 보였습니다.<br>
+업종별 등락은 하루 수치만으로 추세를 단정하기 어렵습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>휴장 전후에는 거래량이 줄어 지수 변동이 과장되어 보일 수 있습니다.<br>
+다음 거래일에는 외국인 수급의 방향과 환율 움직임이 이어지는지를 함께 확인하시기 바랍니다.<br>
+연말 배당 관련 일정도 보유 종목별로 따로 점검하시는 것이 좋습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/kospi-5246-dec24#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 24일 코스피는 무역 휴전 연장 소식 속에 강보합으로 마감했습니다.<br>
+수급 주체별 방향이 엇갈린 만큼, 다음 거래일의 거래량 회복 여부를 확인하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzlqY3YwODJpeXVrNjFjNDRpMTV5aTgxbzUwZ3BlZzNoemVqanN6eSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/1Jr8eiKU8ciCSrbTW7/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>시장정리</category>
+            <category>코스피</category>
+            <category>코스닥</category>
+            <category>환율</category>
+        </item>
+        <item>
+            <title><![CDATA[연말 해외주식 손익통산 점검 — 기본공제와 결제일 확인]]></title>
+            <link>https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check</link>
+            <guid>https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check</guid>
+            <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 연말을 맞아 해외주식 양도소득의 손익통산 구조를 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>해외주식 매매차익은 보유 규모와 관계없이 양도소득세 과세 대상입니다.<br>
+같은 해에 실현한 이익과 손실은 합산해 계산할 수 있습니다.<br>
+연말에는 실현 손익 규모와 결제 일정을 함께 점검할 필요가 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbnBvdmoxejE3YmJmeXRpOWhxaThrMDVwamZqcDh6ZDYxaHo4MGZyYSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/12QCczVAjPAfvi/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="세액-계산-구조">세액 계산 구조<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EC%84%B8%EC%95%A1-%EA%B3%84%EC%82%B0-%EA%B5%AC%EC%A1%B0" class="hash-link" aria-label="세액 계산 구조에 대한 직접 링크" title="세액 계산 구조에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>단계</th><th>내용</th></tr></thead><tbody><tr><td>손익통산</td><td>같은 해 양도차익에서 양도차손을 차감합니다</td></tr><tr><td>기본공제</td><td>연 250만 원을 공제합니다</td></tr><tr><td>세율 적용</td><td>과세표준에 22%를 적용합니다</td></tr></tbody></table>
+<p>세율 22%는 양도소득세 20%에 지방소득세 2%를 더한 값입니다.<br>
+기본공제는 종목별이나 계좌별이 아니라 사람당 연 1회 적용됩니다.<br>
+남은 손실은 다음 해로 이월되지 않으므로, 연도 구분이 중요합니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="계산-예시">계산 예시<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EA%B3%84%EC%82%B0-%EC%98%88%EC%8B%9C" class="hash-link" aria-label="계산 예시에 대한 직접 링크" title="계산 예시에 대한 직접 링크" translate="no">​</a></h4>
+<p>한 해 동안 양도차익이 1,000만 원이고 양도차손이 400만 원인 경우를 가정해 보겠습니다.<br>
+손익통산 후 양도소득금액은 600만 원입니다.<br>
+기본공제 250만 원을 차감하면 과세표준은 350만 원입니다.<br>
+여기에 22%를 적용하면 세액은 77만 원으로 계산됩니다.<br>
+수수료 등 필요경비와 환율 적용 방식에 따라 실제 금액은 달라질 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="결제일-기준-확인">결제일 기준 확인<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EA%B2%B0%EC%A0%9C%EC%9D%BC-%EA%B8%B0%EC%A4%80-%ED%99%95%EC%9D%B8" class="hash-link" aria-label="결제일 기준 확인에 대한 직접 링크" title="결제일 기준 확인에 대한 직접 링크" translate="no">​</a></h4>
+<p>양도 시점은 매도 체결일이 아니라 결제일이 속한 해를 기준으로 판단합니다.<br>
+연말에 매도할 경우 현지 시장의 결제 주기와 휴장일을 확인해야 합니다.<br>
+증권사별 양도소득 조회 화면에서 실현 손익을 먼저 확인하시는 것이 좋습니다.<br>
+신고 안내는 <a href="https://www.nts.go.kr/" target="_blank" rel="noopener noreferrer" class="">국세청</a> 자료를 기준으로 확인하시기 바랍니다.<br>
+2026년 결제분은 2027년 5월에 확정신고를 진행합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>세금 절감만을 목적으로 투자 판단을 바꾸는 것은 바람직하지 않습니다.<br>
+손실 확정 이후 재매수 계획이 있다면 가격 변동 위험도 함께 고려하시기 바랍니다.<br>
+여러 증권사를 이용하는 경우 전체 실현 손익을 합산해 계산해야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/overseas-stock-tax-loss-offset-check#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>해외주식 양도소득은 손익통산, 기본공제, 세율의 순서로 계산됩니다.<br>
+연말에는 실현 손익과 결제일을 함께 점검하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbnBvdmoxejE3YmJmeXRpOWhxaThrMDVwamZqcDh6ZDYxaHo4MGZyYSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/67ThRZlYBvibtdF9JH/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>개인재무</category>
+            <category>해외주식</category>
+            <category>양도소득세</category>
+            <category>손익통산</category>
+        </item>
+        <item>
+            <title><![CDATA[대차거래 이해하기 — 주식 대여와 공매도의 연결 구조]]></title>
+            <link>https://code-bross.github.io/blog/finance/stock-lending-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/stock-lending-guide</guid>
+            <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+이번 글에서는 대차거래의 구조와 공매도와의 연결 방식을 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>대차거래는 주식을 보유한 기관 등이 일정 기간 주식을 빌려주고 수수료를 받는 거래입니다.<br>
+주식을 빌린 쪽은 결제, 차익거래, 공매도 등의 목적으로 활용할 수 있습니다.<br>
+대차 잔고는 수급을 해석할 때 자주 인용되는 지표 중 하나입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYXpsMjcxd2xrZHNrdXNud3I2anh2OW5jZTNrYXJnOGJxcHpiMzNzZiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/CoHc2MDas7Hxi1Vfus/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="본론">본론<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EB%B3%B8%EB%A1%A0" class="hash-link" aria-label="본론에 대한 직접 링크" title="본론에 대한 직접 링크" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="대차거래의-기본-구조">대차거래의 기본 구조<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EB%8C%80%EC%B0%A8%EA%B1%B0%EB%9E%98%EC%9D%98-%EA%B8%B0%EB%B3%B8-%EA%B5%AC%EC%A1%B0" class="hash-link" aria-label="대차거래의 기본 구조에 대한 직접 링크" title="대차거래의 기본 구조에 대한 직접 링크" translate="no">​</a></h4>
+<table><thead><tr><th>구분</th><th>역할</th></tr></thead><tbody><tr><td>대여자</td><td>주식을 빌려주고 대여 수수료를 받습니다</td></tr><tr><td>차입자</td><td>주식을 빌려 활용하고 만기에 반환합니다</td></tr><tr><td>중개 기관</td><td>담보 관리와 결제를 담당합니다</td></tr></tbody></table>
+<p>차입자는 주식 가치에 상응하는 담보를 제공해야 합니다.<br>
+대여 기간 중 배당이 발생하면 통상 대여자에게 보상하는 약정이 적용됩니다.<br>
+의결권은 주식을 보유한 쪽에 귀속되므로, 대여 중에는 대여자가 행사할 수 없습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="공매도와의-관계">공매도와의 관계<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EA%B3%B5%EB%A7%A4%EB%8F%84%EC%99%80%EC%9D%98-%EA%B4%80%EA%B3%84" class="hash-link" aria-label="공매도와의 관계에 대한 직접 링크" title="공매도와의 관계에 대한 직접 링크" translate="no">​</a></h4>
+<p>공매도는 빌린 주식을 먼저 매도한 뒤, 나중에 매수해 반환하는 거래입니다.<br>
+따라서 공매도가 늘어나면 대차 수요도 함께 늘어나는 경향이 있습니다.<br>
+다만 대차 물량이 모두 공매도로 이어지는 것은 아닙니다.<br>
+지수 차익거래나 결제 목적의 차입도 대차 잔고에 포함됩니다.<br>
+제도 안내는 <a href="https://www.fsc.go.kr/" target="_blank" rel="noopener noreferrer" class="">금융위원회</a>와 <a href="https://www.krx.co.kr/" target="_blank" rel="noopener noreferrer" class="">한국거래소</a> 자료에서 확인할 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="대차-잔고-해석-시-주의점">대차 잔고 해석 시 주의점<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EB%8C%80%EC%B0%A8-%EC%9E%94%EA%B3%A0-%ED%95%B4%EC%84%9D-%EC%8B%9C-%EC%A3%BC%EC%9D%98%EC%A0%90" class="hash-link" aria-label="대차 잔고 해석 시 주의점에 대한 직접 링크" title="대차 잔고 해석 시 주의점에 대한 직접 링크" translate="no">​</a></h4>
+<p>대차 잔고 증가는 향후 매도 압력으로 해석되기도 합니다.<br>
+반대로 이미 매도가 끝난 물량은 향후 매수 상환 수요가 될 수 있습니다.<br>
+잔고의 절대 수준보다 증가 속도와 공매도 거래대금을 함께 봐야 합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="투자에서-확인할-점">투자에서 확인할 점<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%ED%88%AC%EC%9E%90%EC%97%90%EC%84%9C-%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="투자에서 확인할 점에 대한 직접 링크" title="투자에서 확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>대차 잔고 하나만으로 주가 방향을 단정하지 않으시기를 권해드립니다.<br>
+외국인과 기관의 현물 수급, 선물 포지션을 함께 놓고 해석하는 것이 좋습니다.<br>
+개인 대여 서비스 이용 시에는 의결권과 배당 처리 방식을 약관에서 확인하시기 바랍니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/stock-lending-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>대차거래는 주식 대여 시장과 공매도를 연결하는 기본 구조입니다.<br>
+잔고 수치의 의미를 목적별로 구분해 확인하시기를 권해드립니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExYXpsMjcxd2xrZHNrdXNud3I2anh2OW5jZTNrYXJnOGJxcHpiMzNzZiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/3etP8HqLPVixUc9Y3s/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>금융개념</category>
+            <category>대차거래</category>
+            <category>공매도</category>
+            <category>수급</category>
+        </item>
+        <item>
+            <title><![CDATA[새해 예산을 다시 짜는 고정비 점검 순서]]></title>
+            <link>https://code-bross.github.io/blog/finance/annual-budget-reset-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/annual-budget-reset-guide</guid>
+            <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+오늘은 연말연시에 가계 예산을 점검할 때 도움이 되는 고정비 확인 순서를 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>예산이 계획대로 지켜지지 않는 이유는 대개 변동비보다 고정비에 있습니다. 구독 서비스, 보험료, 통신비처럼 매달 자동으로 빠져나가는 항목은 한 번 점검하면 효과가 오래 이어집니다. 금융 상품의 조건 비교는 <a href="https://finlife.fss.or.kr/" target="_blank" rel="noopener noreferrer" class="">금융감독원 금융상품통합비교공시</a>에서 확인할 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbGY1dnNmaHNnNjFqNXN4bzRub3QwdmE2MG9hMWd4MTVxeXE0a3liaCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/nXxOjZrbnbRxS/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="자동이체-목록-만들기">자동이체 목록 만들기<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%EC%9E%90%EB%8F%99%EC%9D%B4%EC%B2%B4-%EB%AA%A9%EB%A1%9D-%EB%A7%8C%EB%93%A4%EA%B8%B0" class="hash-link" aria-label="자동이체 목록 만들기에 대한 직접 링크" title="자동이체 목록 만들기에 대한 직접 링크" translate="no">​</a></h4>
+<p>최근 3개월의 카드 명세서와 계좌 거래내역에서 반복 결제 항목을 모두 적어 봅니다. 사용하지 않는 구독과 중복 가입된 서비스를 먼저 정리하는 것이 순서입니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="고정비-비중-확인">고정비 비중 확인<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%EA%B3%A0%EC%A0%95%EB%B9%84-%EB%B9%84%EC%A4%91-%ED%99%95%EC%9D%B8" class="hash-link" aria-label="고정비 비중 확인에 대한 직접 링크" title="고정비 비중 확인에 대한 직접 링크" translate="no">​</a></h4>
+<p>월 소득 대비 주거비와 대출 상환액, 보험료의 합이 차지하는 비중을 계산합니다. 비중이 높을수록 저축과 투자에 쓸 수 있는 여력이 줄어들므로, 조정 가능한 항목부터 검토합니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="저축-자동화">저축 자동화<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%EC%A0%80%EC%B6%95-%EC%9E%90%EB%8F%99%ED%99%94" class="hash-link" aria-label="저축 자동화에 대한 직접 링크" title="저축 자동화에 대한 직접 링크" translate="no">​</a></h4>
+<p>남는 돈을 저축하는 방식보다, 급여일에 저축과 투자를 먼저 이체하고 남은 금액으로 생활하는 방식이 지속 가능성이 높습니다. 비상금은 생활비의 일정 개월분으로 나누어 별도 계좌에 두는 것이 일반적입니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-점">확인할 점<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="확인할 점에 대한 직접 링크" title="확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>예산을 바꿀 때는 한 번에 모든 항목을 줄이기보다, 고정비 한두 가지를 먼저 조정해 유지 가능한 수준인지 확인하는 것이 좋습니다. 연말정산과 보험 갱신 시점도 함께 점검하면 누락을 줄일 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/annual-budget-reset-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>새해 예산의 출발점은 변동비 절약보다 고정비 점검입니다. 자동이체 목록을 확인하고 저축을 자동화하면 계획의 지속 가능성이 높아집니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMXI5bzhqczk5MW83c2lyZ2pveWZjMWNseDBnMDZmMmc0azc4bGh6NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/524L7nbZSgvdv4woq0/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>personal-finance</category>
+            <category>budget</category>
+        </item>
+        <item>
+            <title><![CDATA[어닝 서프라이즈와 컨센서스를 읽는 방법]]></title>
+            <link>https://code-bross.github.io/blog/finance/earnings-surprise-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/earnings-surprise-guide</guid>
+            <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+오늘은 실적 발표 기사에서 자주 등장하는 어닝 서프라이즈와 컨센서스의 개념을 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>컨센서스는 여러 증권사 애널리스트의 실적 추정치를 모아 만든 평균 또는 중앙값입니다. 실제 실적이 이 추정치를 웃돌면 어닝 서프라이즈, 밑돌면 어닝 쇼크로 표현됩니다. 추정치는 <a href="https://dart.fss.or.kr/" target="_blank" rel="noopener noreferrer" class="">금융감독원 전자공시시스템</a>의 공시 실적과 비교해 확인하는 것이 기본입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZWg2eDNsbmt0d3JhbTY2ZjJmdnZwd2d0YXFzZXB3OHFiNDBkejlvdiZlcD12MV9jaGFubmVsc19zZWFyY2gmY3Q9Zw/KCMmHwlzsJ19OenaDP/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="서프라이즈의-계산">서프라이즈의 계산<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%EC%84%9C%ED%94%84%EB%9D%BC%EC%9D%B4%EC%A6%88%EC%9D%98-%EA%B3%84%EC%82%B0" class="hash-link" aria-label="서프라이즈의 계산에 대한 직접 링크" title="서프라이즈의 계산에 대한 직접 링크" translate="no">​</a></h4>
+<p>예를 들어 영업이익 컨센서스가 100억 원인데 실제 실적이 120억 원이면 차이는 20억 원, 비율로는 20% 상회입니다. 다만 컨센서스를 구성하는 기관 수와 추정치의 분산이 크면 평균의 신뢰도는 낮아집니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="일회성-요인-분리">일회성 요인 분리<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%EC%9D%BC%ED%9A%8C%EC%84%B1-%EC%9A%94%EC%9D%B8-%EB%B6%84%EB%A6%AC" class="hash-link" aria-label="일회성 요인 분리에 대한 직접 링크" title="일회성 요인 분리에 대한 직접 링크" translate="no">​</a></h4>
+<p>자산 매각 이익이나 환율 평가이익 같은 일회성 요인이 포함되면 본업의 수익력과 구분해서 봐야 합니다. 매출과 영업이익, 순이익이 서로 다른 방향으로 움직일 때 특히 그렇습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="발표-이후의-반응">발표 이후의 반응<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%EB%B0%9C%ED%91%9C-%EC%9D%B4%ED%9B%84%EC%9D%98-%EB%B0%98%EC%9D%91" class="hash-link" aria-label="발표 이후의 반응에 대한 직접 링크" title="발표 이후의 반응에 대한 직접 링크" translate="no">​</a></h4>
+<p>주가는 실적 자체보다 기존 기대와의 차이, 그리고 향후 전망의 수정 여부에 반응하는 경우가 많습니다. 실적이 좋아도 전망이 하향되면 시장 반응은 다르게 나타날 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-점">확인할 점<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="확인할 점에 대한 직접 링크" title="확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>실적 기사를 읽을 때는 컨센서스 대비 차이, 일회성 항목의 유무, 회사가 제시한 다음 분기 전망을 순서대로 확인하는 것이 좋습니다. 단일 분기 수치만으로 추세를 단정하지 않는 태도도 필요합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/earnings-surprise-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>어닝 서프라이즈는 기대와 실제의 차이를 나타내는 표현입니다. 컨센서스의 구성과 일회성 요인을 함께 확인하면 실적 발표를 더 정확히 읽을 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYnYxY2k1NzQ1c3A1d2p6ZmM1NDU2NmtqcXk3NTdzbDBsbDVwdjF5cCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/03IoP34ByFpdRvT0wb/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>earnings</category>
+            <category>consensus</category>
+            <category>concept</category>
+        </item>
+        <item>
+            <title><![CDATA[잉여현금흐름으로 기업의 현금 창출력을 보는 방법]]></title>
+            <link>https://code-bross.github.io/blog/finance/free-cash-flow-guide</link>
+            <guid>https://code-bross.github.io/blog/finance/free-cash-flow-guide</guid>
+            <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+오늘은 재무제표 분석에서 자주 쓰이는 잉여현금흐름의 개념과 계산 방법을 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>잉여현금흐름은 영업활동으로 벌어들인 현금에서 설비투자 등 자본적 지출을 뺀 금액입니다. 이익이 회계 기준의 수치라면, 잉여현금흐름은 실제로 남는 현금에 가까운 지표입니다. 원자료는 <a href="https://dart.fss.or.kr/" target="_blank" rel="noopener noreferrer" class="">금융감독원 전자공시시스템</a>의 현금흐름표에서 확인할 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbGk1aDU0ZzJjZG5vOW1qeWNwbGNvdjBnaGk0MTR1Nnk2cWZiYjUyNiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/1hXY6iNdTFpTW4je85/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="계산-방법">계산 방법<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%EA%B3%84%EC%82%B0-%EB%B0%A9%EB%B2%95" class="hash-link" aria-label="계산 방법에 대한 직접 링크" title="계산 방법에 대한 직접 링크" translate="no">​</a></h4>
+<p>기본 계산은 <code>잉여현금흐름 = 영업활동 현금흐름 - 자본적 지출</code>입니다. 영업활동 현금흐름이 500억 원이고 자본적 지출이 200억 원이면 잉여현금흐름은 300억 원입니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="이익과의-차이">이익과의 차이<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%EC%9D%B4%EC%9D%B5%EA%B3%BC%EC%9D%98-%EC%B0%A8%EC%9D%B4" class="hash-link" aria-label="이익과의 차이에 대한 직접 링크" title="이익과의 차이에 대한 직접 링크" translate="no">​</a></h4>
+<p>감가상각처럼 현금이 나가지 않는 비용은 이익을 줄이지만 현금흐름에는 영향을 주지 않습니다. 반대로 매출채권이 크게 늘면 이익이 나도 현금은 부족할 수 있습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="활용과-한계">활용과 한계<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%ED%99%9C%EC%9A%A9%EA%B3%BC-%ED%95%9C%EA%B3%84" class="hash-link" aria-label="활용과 한계에 대한 직접 링크" title="활용과 한계에 대한 직접 링크" translate="no">​</a></h4>
+<p>잉여현금흐름은 배당과 자사주 매입, 부채 상환 여력을 가늠하는 데 쓰입니다. 다만 대규모 투자가 집중되는 시기에는 일시적으로 음수가 될 수 있어, 여러 해의 추세로 보는 것이 적절합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-점">확인할 점<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="확인할 점에 대한 직접 링크" title="확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>기업을 분석할 때는 영업이익률과 함께 최근 몇 년의 잉여현금흐름 추세, 자본적 지출의 목적을 확인하는 것이 좋습니다. 한 해 수치만으로 현금 창출력을 판단하지 않는 것이 중요합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/free-cash-flow-guide#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>잉여현금흐름은 이익을 현금 관점에서 검증하는 지표입니다. 현금흐름표의 영업활동 항목과 자본적 지출을 함께 보면 기업의 체력을 더 입체적으로 볼 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbjl4ZDVxYTBwY3AwNjJ2dzJkM3AwaGsybm1veHZ6Zmd5aTQzZDE5MSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/10rsLtGrOcCR0s/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>cash-flow</category>
+            <category>fcf</category>
+            <category>concept</category>
+        </item>
+        <item>
+            <title><![CDATA[12월 23일 코스피 5,223선 회복과 기관 수급 정리]]></title>
+            <link>https://code-bross.github.io/blog/finance/kospi-5223-dec23</link>
+            <guid>https://code-bross.github.io/blog/finance/kospi-5223-dec23</guid>
+            <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+오늘은 12월 23일 국내 증시의 마감 흐름과 수급 구조를 정리해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>한국거래소 기준으로 코스피는 전 거래일보다 50.03포인트(0.97%) 오른 5,223.44에 거래를 마쳤습니다. 코스닥은 3.74포인트(0.50%) 내린 740.53으로 마감해 두 시장의 방향이 엇갈렸습니다. 마감 수치는 <a href="https://www.hankyung.com/article/202612238391i" target="_blank" rel="noopener noreferrer" class="">한국경제</a> 등 당일 시황 보도로 교차 확인했습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbGY1dnNmaHNnNjFqNXN4bzRub3QwdmE2MG9hMWd4MTVxeXE0a3liaCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/OHZ1gSUThmEso/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="장중-흐름">장중 흐름<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%EC%9E%A5%EC%A4%91-%ED%9D%90%EB%A6%84" class="hash-link" aria-label="장중 흐름에 대한 직접 링크" title="장중 흐름에 대한 직접 링크" translate="no">​</a></h4>
+<p>코스피는 5,200.64에 출발해 장중 5,312.77까지 올랐다가 5,177.49까지 밀린 뒤 다시 상승폭을 회복했습니다. 고점과 저점의 간격이 컸던 만큼, 종가만으로는 장중 변동성을 충분히 설명하기 어렵습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="수급-구조">수급 구조<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%EC%88%98%EA%B8%89-%EA%B5%AC%EC%A1%B0" class="hash-link" aria-label="수급 구조에 대한 직접 링크" title="수급 구조에 대한 직접 링크" translate="no">​</a></h4>
+<p>유가증권시장에서 기관은 9,596억 원어치를 순매수하며 지수를 떠받쳤습니다. 개인은 9,839억 원어치를 순매도했고, 외국인은 30억 원 순매도로 마감했습니다. 기관 매수가 개인 매도를 대부분 흡수한 구조입니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="코스닥과의-차이">코스닥과의 차이<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%EC%BD%94%EC%8A%A4%EB%8B%A5%EA%B3%BC%EC%9D%98-%EC%B0%A8%EC%9D%B4" class="hash-link" aria-label="코스닥과의 차이에 대한 직접 링크" title="코스닥과의 차이에 대한 직접 링크" translate="no">​</a></h4>
+<p>코스닥은 이틀째 하락했습니다. 대형주 중심의 코스피 반등과 중소형주 중심의 코스닥 약세가 동시에 나타난 날로, 지수 하나로 시장 전체의 온도를 단정하기는 어렵습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-점">확인할 점<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="확인할 점에 대한 직접 링크" title="확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>다음 거래일에는 기관 순매수가 이어지는지, 장중 고점 부근에서 차익 실현 물량이 다시 늘어나는지를 함께 확인할 필요가 있습니다. 연말에는 거래량이 줄면서 수급 한쪽의 움직임이 지수에 크게 반영될 수 있습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/kospi-5223-dec23#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>12월 23일 시장은 기관 매수에 힘입어 코스피가 5,200선을 회복한 하루였습니다. 코스닥 약세가 이어진 만큼 시장별 흐름을 나누어 보는 시각이 필요합니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMXI5bzhqczk5MW83c2lyZ2pveWZjMWNseDBnMDZmMmc0azc4bGh6NSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/12IOWYBrqTZCg0/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>kospi</category>
+            <category>kosdaq</category>
+            <category>market</category>
+        </item>
+        <item>
+            <title><![CDATA[희토류 공급망의 구조와 확인할 지표]]></title>
+            <link>https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure</link>
+            <guid>https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure</guid>
+            <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[안녕하세요, 한국투자증권에서 한투-한국투자증권 개발을 담당하고 있는 way입니다.]]></description>
+            <content:encoded><![CDATA[<p>안녕하세요, <a href="https://securities.koreainvestment.com/main/Main.jsp" target="_blank" rel="noopener noreferrer" class="">한국투자증권</a>에서 <a href="https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&amp;hl=ko" target="_blank" rel="noopener noreferrer" class="">한투-한국투자증권</a> 개발을 담당하고 있는 way입니다.<br>
+오늘은 전기차와 방위산업에서 자주 언급되는 희토류 공급망의 구조를 설명해드리겠습니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="배경">배경<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%EB%B0%B0%EA%B2%BD" class="hash-link" aria-label="배경에 대한 직접 링크" title="배경에 대한 직접 링크" translate="no">​</a></h3>
+<p>희토류는 이름과 달리 지각에 비교적 널리 분포하지만, 경제성 있게 채굴하고 분리·정제할 수 있는 설비가 특정 지역에 집중되어 있습니다. 그래서 가격과 수급은 매장량보다 정제 역량과 수출 정책에 더 크게 흔들립니다. 관련 통계는 <a href="https://www.iea.org/" target="_blank" rel="noopener noreferrer" class="">국제에너지기구</a>의 핵심 광물 보고서에서 확인할 수 있습니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExdDR3Zm13MW43cjl6Zjl0bHJwcGo3c3ZlYzl4NGR2cG9nMWljZ2R4NCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/1rWC59ZGHsEriUP0uO/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="채굴과-정제의-분리">채굴과 정제의 분리<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%EC%B1%84%EA%B5%B4%EA%B3%BC-%EC%A0%95%EC%A0%9C%EC%9D%98-%EB%B6%84%EB%A6%AC" class="hash-link" aria-label="채굴과 정제의 분리에 대한 직접 링크" title="채굴과 정제의 분리에 대한 직접 링크" translate="no">​</a></h4>
+<p>공급망은 채굴, 분리·정제, 금속·합금 제조, 영구자석 제조의 단계로 나뉩니다. 원광을 확보해도 분리·정제 단계가 병목이면 최종 제품 공급은 늘어나지 않습니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="영구자석-수요">영구자석 수요<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%EC%98%81%EA%B5%AC%EC%9E%90%EC%84%9D-%EC%88%98%EC%9A%94" class="hash-link" aria-label="영구자석 수요에 대한 직접 링크" title="영구자석 수요에 대한 직접 링크" translate="no">​</a></h4>
+<p>희토류 중 네오디뮴과 디스프로슘 등은 고성능 영구자석의 핵심 소재입니다. 전기차 모터, 풍력발전기, 산업용 로봇에 쓰이기 때문에 수요는 전동화 속도와 연동됩니다.<br></p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="정책-변수">정책 변수<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%EC%A0%95%EC%B1%85-%EB%B3%80%EC%88%98" class="hash-link" aria-label="정책 변수에 대한 직접 링크" title="정책 변수에 대한 직접 링크" translate="no">​</a></h4>
+<p>수출 통제와 관세, 전략 비축 정책은 단기 가격 변동을 키우는 요인입니다. 대체 소재 개발과 재활용 확대는 중장기 공급 구조를 바꾸는 변수로 거론됩니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="확인할-점">확인할 점<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%ED%99%95%EC%9D%B8%ED%95%A0-%EC%A0%90" class="hash-link" aria-label="확인할 점에 대한 직접 링크" title="확인할 점에 대한 직접 링크" translate="no">​</a></h3>
+<p>관련 산업을 볼 때는 원광 가격만이 아니라 정제 설비 가동률, 자석 제조사의 재고, 수출 허가 동향을 함께 확인해야 합니다. 테마성 급등락이 잦은 영역이므로 공시와 실적 자료로 근거를 확인하는 과정이 필요합니다.<br></p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="마치며">마치며<a href="https://code-bross.github.io/blog/finance/rare-earth-supply-chain-structure#%EB%A7%88%EC%B9%98%EB%A9%B0" class="hash-link" aria-label="마치며에 대한 직접 링크" title="마치며에 대한 직접 링크" translate="no">​</a></h3>
+<p>희토류 공급망의 핵심은 매장량보다 정제와 제조 단계의 집중도에 있습니다. 정책 변수와 전동화 수요를 함께 보는 것이 구조를 이해하는 출발점입니다.<br></p>
+<div style="text-align:center;margin:1.5rem 0"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExeHkwYWp4bG1ieHBhcmQ0YWhvMWY5MXlheXQxd3hycXVsbmFlOXlzcCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/agiT45FUDryCQfoPR1/giphy.gif" alt="Success" style="max-width:100%;border-radius:8px;max-height:250px"></div>]]></content:encoded>
+            <category>finance</category>
+            <category>rare-earth</category>
+            <category>supply-chain</category>
+            <category>sector</category>
+        </item>
+    </channel>
+</rss>
