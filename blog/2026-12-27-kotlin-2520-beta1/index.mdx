@@ -1,0 +1,112 @@
+---
+slug: kotlin-2520-beta1
+title: "Kotlin 2.5.20-Beta1: 명시적 inline 값 클래스와 증분 컴파일 기본값"
+authors: [way]
+tags: [android, kotlin, kotlin-multiplatform, value-class, gradle, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Kotlin 2.5.20-Beta1에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Kotlin 2.5.0에서는 전체 값 클래스(full value classes)가 실험 기능으로 도입되었습니다.<br/>
+값 클래스의 종류가 늘어나면 기존 코드가 어느 방식으로 해석되는지 분명히 정해야 합니다.<br/>
+2026년 12월 22일 공개된 [Kotlin 2.5.20-Beta1 문서](https://kotlinlang.org/docs/whatsnew-eap.html)에 따르면 이번 베타는 명시적 `inline` 값 클래스와 멀티플랫폼 증분 컴파일을 중심으로 구성됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Kotlin 2.5.20-Beta1 살펴보기
+
+이번 릴리스는 얼리 액세스 프리뷰이므로 운영 빌드에 바로 적용하기보다 별도 브랜치에서 검증하는 용도에 적합합니다.<br/>
+변경 사항은 언어, 멀티플랫폼, Kotlin/JS, 컴파일러, Maven 영역으로 나뉩니다.<br/>
+
+```toml
+[versions]
+kotlin = "2.5.20-Beta1"
+
+[plugins]
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+```
+
+#### 명시적 `inline` 값 클래스
+
+공통 코드와 모든 플랫폼에서 `inline` 수정자를 명시한 값 클래스를 선언할 수 있습니다.<br/>
+`inline` 값 클래스는 기존과 같이 하나의 기본 속성을 감쌉니다.<br/>
+전체 값 클래스를 활성화한 모듈에서는 `inline`이 없는 `value class`가 전체 값 클래스로 선언됩니다.<br/>
+속성이 하나뿐인 경우에도 마찬가지이므로 기존 인라인 동작을 유지하려면 `inline`을 직접 적어야 합니다.<br/>
+
+```kotlin
+inline value class AccountId(val value: String)
+
+inline value class StockCode(val value: String)
+
+fun showAccount(id: AccountId) {
+    println(id.value)
+}
+```
+
+기존 `@JvmInline value class` 선언은 변경하지 않아도 인라인 값 클래스로 유지됩니다.<br/>
+멀티플랫폼 코드에서는 `expect` 선언과 대응하는 `actual` 선언이 인라인인지 전체 값 클래스인지 서로 일치해야 합니다.<br/>
+속성이 하나라는 이유로 인라인으로 추론되는 선언에는 기본적으로 경고가 표시됩니다.<br/>
+진행 모드에서는 오류로 보고되며, Kotlin 2.6.0에서는 기본 진단도 오류로 바꿀 계획이 안내되어 있습니다.<br/>
+
+```bash
+grep -R "value class" app/src/main/java
+grep -R "JvmInline" app/src/main/java
+```
+
+#### 공통 코드 증분 컴파일 기본 활성화
+
+Kotlin 2.5.0에서 실험 기능으로 제공되던 JVM 대상 공통 코드 증분 컴파일이 기본값으로 활성화됩니다.<br/>
+`commonMain`을 수정하면 영향을 받는 파일만 다시 컴파일되며 결과는 전체 빌드와 같아야 합니다.<br/>
+공통 코드는 여전히 `commonMain`에서 볼 수 있는 선언만 참조합니다.<br/>
+
+```properties
+# 문제가 있는 경우에만 gradle.properties에 추가합니다.
+kotlin.jvm.enableIncrementalCompilationOfCommonSources=false
+```
+
+#### Java 소스 해석 방식 변경
+
+Java 소스 코드를 해석하는 새 구현이 기본값으로 적용됩니다.<br/>
+Kotlin과 Java가 섞인 모듈에서는 컴파일 성능이 조금 개선될 수 있습니다.<br/>
+문제가 발생하면 이전 구현으로 되돌리는 컴파일러 옵션을 지정할 수 있습니다.<br/>
+
+```kotlin
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xjava-direct=false")
+    }
+}
+```
+
+#### Kotlin/JS와 Maven 변경
+
+Kotlin/JS에서는 Gradle Isolated Projects를 지원하기 위해 npm 의존성 해석 방식을 다시 구현했습니다.<br/>
+이 모드에서는 아직 Yarn을 지원하지 않으며 npm으로 전환되고 새 잠금 파일이 생성될 수 있습니다.<br/>
+Maven에서는 Kotlin 컴파일러 플러그인을 설정하는 실험적 DSL이 추가되어 플러그인별 의존성 선언을 줄일 수 있습니다.<br/>
+
+### 실무 관점
+
+MTS처럼 계좌번호나 종목코드를 값 클래스로 감싸는 코드가 있다면 먼저 선언 위치를 검색하는 편이 좋습니다.<br/>
+직렬화 경계와 JVM 바이너리 경계에서는 인라인 여부가 값의 표현 방식에 영향을 줄 수 있습니다.<br/>
+베타 컴파일러는 운영 배포용이 아니라 경고 목록과 빌드 시간 변화를 확인하는 용도로 분리해야 합니다.<br/>
+공통 모듈이 있는 프로젝트에서는 증분 컴파일을 켠 상태와 끈 상태의 빌드 결과를 비교하는 과정도 필요합니다.<br/>
+
+```bash
+./gradlew :app:assembleDebug --dry-run
+grep -R "enableIncrementalCompilationOfCommonSources" gradle.properties
+```
+
+### 마치며
+
+Kotlin 2.5.20-Beta1은 값 클래스의 의미를 선언에서 분명히 드러내도록 준비하는 릴리스입니다.<br/>
+멀티플랫폼 증분 컴파일이 기본값이 되므로, 정식 버전 전에 경고와 빌드 동작을 미리 확인하는 것이 좋습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

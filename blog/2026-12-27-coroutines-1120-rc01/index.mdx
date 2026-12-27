@@ -1,0 +1,122 @@
+---
+slug: coroutines-1120-rc01
+title: "kotlinx.coroutines 1.12.0-rc01: nonCancellable과 Flow 성능 개선"
+authors: [way]
+tags: [android, kotlin, coroutines, flow, structured-concurrency, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 kotlinx.coroutines 1.12.0-rc01에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+코루틴 취소는 화면 종료와 네트워크 요청 중단처럼 일상적인 흐름에서 자주 발생합니다.<br/>
+취소된 상황에서도 반드시 끝내야 하는 정리 작업은 일반 코루틴과 구분해 다루어야 합니다.<br/>
+[kotlinx.coroutines 1.12.0-rc01 릴리스 노트](https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.12.0-rc01)에 따르면 이번 릴리스 후보에는 구조적 동시성을 위한 새 API와 여러 성능 및 버그 수정이 포함됩니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/xT9IgG50Fb7Mi0prBC/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### kotlinx.coroutines 1.12.0-rc01 살펴보기
+
+릴리스 후보 버전이므로 운영 적용 전에는 취소와 예외 전파 경로를 중심으로 회귀 테스트가 필요합니다.<br/>
+Android에서는 핵심 모듈과 함께 Android용 모듈의 버전을 맞추는 편이 좋습니다.<br/>
+
+```toml
+[versions]
+coroutines = "1.12.0-rc01"
+
+[libraries]
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+```
+
+#### `nonCancellable` 도입
+
+구조적 동시성 방식의 대체 API로 `nonCancellable`이 도입되었습니다.<br/>
+기존 `NonCancellable`을 사용하던 코드는 새 API로 이전할 수 있는지 검토해야 합니다.<br/>
+취소 이후에도 실행되어야 하는 범위를 좁게 유지하는 원칙은 그대로 중요합니다.<br/>
+
+```kotlin
+suspend fun closeSession() {
+    withContext(nonCancellable) {
+        releaseLocalState()
+    }
+}
+
+private suspend fun releaseLocalState() {
+    // 취소 여부와 관계없이 끝내야 하는 정리 작업을 수행합니다.
+}
+```
+
+#### 취소하는 `await` 오버로드의 이름 변경
+
+원본을 취소하던 `await` 오버로드는 `consume`으로 이름이 바뀌었습니다.<br/>
+적용 가능한 경우에는 `mayInterruptIfRunning` 매개변수도 추가되었습니다.<br/>
+일반적인 `Deferred`의 `await`와 혼동하지 않도록 호출 대상 타입을 확인해야 합니다.<br/>
+
+```bash
+grep -R "\.await" app/src/main/java
+grep -R "NonCancellable" app/src/main/java
+```
+
+#### `Flow` 방출 성능 개선
+
+많은 경우에 `flow` 방출 성능이 개선되었습니다.<br/>
+디스패치가 없는 단순한 경우에서는 약 20퍼센트 수준의 개선이 안내되어 있습니다.<br/>
+스레드 컨텍스트 요소가 있는 경우를 포함해 새 코루틴을 만드는 성능도 개선되었습니다.<br/>
+Android에서는 `Dispatchers.Main` 초기화 성능도 함께 개선되었습니다.<br/>
+
+```kotlin
+val prices: Flow<Int> = flow {
+    emit(100)
+    emit(101)
+}
+
+suspend fun collectPrices() {
+    prices.collect { price ->
+        println(price)
+    }
+}
+```
+
+#### 디스패처와 `SharedFlow` 버그 수정
+
+`Dispatchers.IO`와 `Dispatchers.Default`에서 진행이 멈출 수 있던 여러 문제가 수정되었습니다.<br/>
+버퍼가 없는 `SharedFlow`에서 다른 방출자가 취소될 때 이벤트를 놓칠 수 있던 문제도 수정되었습니다.<br/>
+`Dispatchers.Default.limitedParallelism`이 기본 디스패처의 스레드를 고갈시킬 수 있던 문제도 다뤄졌습니다.<br/>
+`runTest`가 `backgroundScope` 작업 종료를 기다리지 않던 문제도 수정되었습니다.<br/>
+
+```kotlin
+@Test
+fun loadData() = runTest {
+    val job = backgroundScope.launch {
+        delay(1_000)
+    }
+    job.join()
+}
+```
+
+### 실무 관점
+
+MTS에서는 실시간 시세 수집과 주문 상태 확인처럼 취소 시점이 중요한 코드가 많습니다.<br/>
+업그레이드 전에는 `NonCancellable` 사용처와 Java `Future` 연동 코드의 `await` 호출을 먼저 검색해야 합니다.<br/>
+`SharedFlow`로 화면 이벤트를 전달하는 구조에서는 버퍼 설정과 구독자 취소 시나리오를 다시 테스트하는 편이 좋습니다.<br/>
+성능 개선 수치는 단순한 경우를 기준으로 안내된 값이므로 실제 화면에서는 별도 측정이 필요합니다.<br/>
+
+```bash
+grep -R "SharedFlow" app/src/main/java
+grep -R "limitedParallelism" app/src/main/java
+grep -R "backgroundScope" app/src/test/java
+```
+
+### 마치며
+
+kotlinx.coroutines 1.12.0-rc01은 취소 처리 API를 정리하고 `Flow`와 디스패처의 안정성을 높이는 릴리스 후보입니다.<br/>
+정식 버전 적용 전에 이름이 바뀐 API와 취소 경로를 확인하면 이전 비용을 줄일 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
