@@ -1,0 +1,99 @@
+---
+slug: okhttp-httpengine-alpha01
+title: "okhttp-httpengine 1.0.0-alpha01: 조용한 OkHttp 폴백을 확인하기"
+authors: [way]
+tags: [android, kotlin, okhttp, httpengine, network, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 `okhttp-httpengine` 1.0.0-alpha01에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+기존 Android 앱의 네트워크 계층은 대부분 OkHttp 인터셉터 위에 인증, 재시도, 로깅 로직을 쌓아 둔 구조입니다.<br/>
+플랫폼 `HttpEngine`으로 바로 전환하면 이 구조를 콜백 기반 API에 맞게 다시 작성해야 합니다.<br/>
+2026년 12월 21일 Google Maven에 공개된 `com.google.net:okhttp-httpengine:1.0.0-alpha01`은 OkHttp를 유지하면서 호환되는 호출만 플랫폼 엔진으로 넘기는 중간 단계입니다.<br/>
+2026년 12월 27일 공개된 [ProAndroidDev 글](https://proandroiddev.com/okhttp-httpengine-alpha01-catch-silent-okhttp-fallbacks-23522ec813fc)은 이 전환에서 예외 없이 발생하는 폴백을 어떻게 확인해야 하는지 정리합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/JG1sEdsKjhYMIaeXb5/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### okhttp-httpengine 살펴보기
+
+이 라이브러리는 애플리케이션 인터셉터의 마지막 위치에서 동작합니다.<br/>
+Retrofit 인터페이스와 코루틴 호출 코드는 그대로 두고, 전송 계층만 조건에 따라 교체하는 방식입니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("com.google.net:okhttp-httpengine:1.0.0-alpha01")
+    implementation("com.squareup.okhttp3:okhttp:5.5.0")
+}
+```
+
+#### 초기화와 인터셉터 순서
+
+`Config.setContext()`는 요청이 시작되기 전에 애플리케이션 컨텍스트로 한 번 호출해야 합니다.<br/>
+`HttpEngineInterceptor`는 인증과 헤더를 처리하는 인터셉터보다 뒤에 배치해야 합니다.<br/>
+앞에 배치하면 플랫폼 엔진으로 넘어간 요청에서 뒤쪽 인터셉터가 실행되지 않습니다.<br/>
+
+```kotlin
+Config.setContext(applicationContext)
+
+val client = OkHttpClient.Builder()
+    .addInterceptor(authInterceptor)
+    .addInterceptor(headerInterceptor)
+    .addInterceptor(HttpEngineInterceptor())
+    .build()
+```
+
+#### 조용한 폴백이 발생하는 조건
+
+캐시, 인증서 고정, 사용자 지정 `Dns`가 설정된 클라이언트는 플랫폼 엔진으로 넘어가지 않습니다.<br/>
+이 경우 예외나 경고 로그 없이 기존 OkHttp 전송으로 돌아갑니다.<br/>
+alpha01에는 이런 사유를 나타내는 `UnsupportedReason` 하위 타입이 14개 포함되어 있습니다.<br/>
+클라이언트 옵션으로는 `CacheConfigured`, `CertificatePinning`, `CustomDns`, `CustomHostnameVerifier` 등이 있습니다.<br/>
+요청과 기기 조건으로는 `DuplexRequestBody`, `ExplicitAcceptEncodingHeader`, `OnlyIfCachedRequest`, `HttpEngineUnavailable` 등이 있습니다.<br/>
+
+#### 폴백 사유 기록하기
+
+`HttpEngineInterceptor.Builder`의 콜백에서는 요청마다 폴백 사유 집합을 확인할 수 있습니다.<br/>
+운영 로그에는 정규화된 사유 키와 호스트만 남기고 쿼리 문자열과 인증 헤더는 제외해야 합니다.<br/>
+`useHttpEngine` 값을 변경하면 특정 호스트만 즉시 기존 전송으로 되돌리는 중단 장치로도 사용할 수 있습니다.<br/>
+
+```kotlin
+val httpEngineInterceptor = HttpEngineInterceptor.Builder()
+    .setOnIntercept { interception ->
+        val reasons = interception.unsupportedReasons
+        if (reasons.isNotEmpty()) {
+            fallbackCounter.increment(reasons)
+        }
+        if (interception.chain.request().url.host in bypassHosts) {
+            interception.useHttpEngine = false
+        }
+    }
+    .build()
+```
+
+#### 응답 메타데이터의 차이
+
+플랫폼 엔진이 처리한 응답에서는 `handshake`, `networkResponse`, `cacheResponse`가 비어 있을 수 있습니다.<br/>
+`sentRequestAtMillis`와 `receivedResponseAtMillis`도 제공되지 않습니다.<br/>
+따라서 두 시각의 차이로 지연 시간을 계산하는 코드는 호출 구간 바깥에서 시간을 측정하도록 변경해야 합니다.<br/>
+네트워크 인터셉터 역시 플랫폼 엔진으로 넘어간 요청에서는 실행되지 않습니다.<br/>
+
+### 실무 관점
+
+MTS에서는 인증서 고정과 보안 정책이 적용된 핵심 API부터 전환하기보다 정적 자산이나 공개 조회 API에서 먼저 검증하는 편이 안전합니다.<br/>
+기존 싱글턴 클라이언트에 캐시나 사용자 지정 `Dns`가 남아 있으면 모든 요청이 폴백될 수 있으므로 클라이언트 구성을 먼저 분리해야 합니다.<br/>
+alpha 단계이므로 호스트 단위 중단 장치와 폴백 비율 지표를 함께 준비한 뒤 제한적으로 적용해야 합니다.<br/>
+API 34 이상, 또는 S 확장 버전 7 이상인 API 31부터 33까지의 기기에서 동작한다는 조건도 확인해야 합니다.<br/>
+
+### 마치며
+
+`okhttp-httpengine`은 Retrofit과 OkHttp 구조를 유지하면서 플랫폼 전송 계층을 시험할 수 있게 합니다.<br/>
+다만 폴백이 조용히 발생하므로 적용 여부보다 폴백 사유를 먼저 측정하는 것이 중요합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/11XxC0wD3jVSCI/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>

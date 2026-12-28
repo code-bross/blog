@@ -1,0 +1,105 @@
+---
+slug: kotlin-platform-types
+title: "Kotlin 플랫폼 타입: 모듈 경계를 넘는 null 확인하기"
+authors: [way]
+tags: [android, kotlin, null-safety, java-interop, mts]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 공개된 Kotlin 플랫폼 타입 관련 글에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+Kotlin에서는 `String`과 `String?`를 구분해 null 가능성을 타입으로 표현합니다.<br/>
+그러나 nullability 애노테이션이 없는 Java API를 호출하면 컴파일러가 계약을 알 수 없습니다.<br/>
+이때 IDE에 `String!`로 표시되는 플랫폼 타입이 사용되며, 값은 nullable 맥락과 non-null 맥락 양쪽에서 사용할 수 있습니다.<br/>
+2026년 12월 24일 공개된 [ProAndroidDev 글](https://proandroiddev.com/beware-of-platform-types-in-kotlin-47b96f9e3419)은 이 값이 Kotlin 모듈 경계를 넘어 이동하는 과정을 실험으로 확인합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/XUWSHNkLUjBs1NB955/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 플랫폼 타입 살펴보기
+
+Java 메서드가 실제로 null을 반환하더라도 플랫폼 타입으로 받은 값의 길이를 바로 읽는 코드는 컴파일됩니다.<br/>
+문제는 컴파일 단계가 아니라 실행 단계에서 발생합니다.<br/>
+
+```kotlin
+val accountName = LegacySdk.accountName()
+
+println(accountName.length)
+```
+
+#### 추론된 반환 타입이 경계를 넘는 경우
+
+Java API를 감싼 Kotlin 함수의 반환 타입을 생략하면 플랫폼 타입 정보가 추론 결과에 남을 수 있습니다.<br/>
+별도로 컴파일된 다른 모듈에서는 Java API를 직접 호출하지 않는데도 같은 위험이 이어집니다.<br/>
+
+```kotlin
+// data 모듈
+fun accountName() = LegacySdk.accountName()
+
+// presentation 모듈
+fun accountNameLength(): Int = accountName().length
+```
+
+따라서 모듈 밖으로 공개되는 API에는 반환 타입을 명시하는 편이 좋습니다.<br/>
+반환 타입은 호출자에게 제공하는 계약이므로 추론에만 맡기지 않는 것이 안전합니다.<br/>
+
+#### 컬렉션 원소는 별도로 확인해야 합니다
+
+반환 타입을 `List<String>`으로 명시하면 목록 참조 자체가 null인지 확인하는 코드가 생성됩니다.<br/>
+그러나 목록 안의 각 원소까지 검사하지는 않습니다.<br/>
+Java 라이브러리가 null 원소를 포함한 목록을 반환하면 Kotlin 코드에서도 그 원소가 그대로 남을 수 있습니다.<br/>
+
+```kotlin
+fun accountNames(): List<String> = LegacySdk.accountNames()
+
+val firstLength = accountNames().first().length
+```
+
+복사 과정에서 원소를 그대로 옮기는 것만으로도 문제는 해결되지 않습니다.<br/>
+경계에서 null의 의미를 먼저 정해야 합니다.<br/>
+
+#### 경계에서 처리 방식을 정하기
+
+null이 유효한 값이면 원소 타입을 nullable로 공개해야 합니다.<br/>
+null 원소를 제외해도 되는 경우에만 필터링을 적용할 수 있습니다.<br/>
+null이 계약 위반이라면 경계에서 즉시 실패시켜 원인을 분명히 드러내야 합니다.<br/>
+
+```kotlin
+fun nullableNames(): List<String?> =
+    LegacySdk.accountNames()
+
+fun filteredNames(): List<String> =
+    LegacySdk.accountNames().filterNotNull()
+
+fun strictNames(): List<String> =
+    LegacySdk.accountNames().map { name ->
+        requireNotNull(name) { "Missing account name" }
+    }
+```
+
+세 방식은 서로 다른 동작이므로 단순히 예외를 피하기 위한 선택으로 취급해서는 안 됩니다.<br/>
+필터링은 반환되는 항목 수를 바꿀 수 있고, 엄격한 검사는 호출을 실패로 종료합니다.<br/>
+
+#### 정적 검사로 보완하기
+
+Detekt의 `HasPlatformType` 규칙은 공개 API에 플랫폼 타입이 추론되는 경우를 찾는 데 도움이 됩니다.<br/>
+다만 정적 검사는 Java 라이브러리가 반환한 목록의 실제 원소까지 검증하지 못합니다.<br/>
+코드 리뷰에서는 반환 타입 표기뿐 아니라 경계에서 실제 데이터가 검사되었는지도 확인해야 합니다.<br/>
+
+### 실무 관점
+
+MTS에서는 외부 SDK나 오래된 Java 라이브러리가 data 모듈 안에만 있어도 nullability 위험이 도메인과 화면 모듈까지 전달될 수 있습니다.<br/>
+계좌명, 종목명, 코드 목록처럼 화면에 바로 표시되는 값은 경계에서 nullable 여부와 원소 검사를 함께 정해야 합니다.<br/>
+모든 지역 변수에 타입을 적을 필요는 없지만, 모듈 경계를 넘는 공개 API에는 명시적인 계약이 필요합니다.<br/>
+
+### 마치며
+
+Kotlin의 null 안전성은 타입 계약이 확인된 범위 안에서 동작합니다.<br/>
+Java API와 만나는 경계에서 값을 검사하면 플랫폼 타입이 모듈 전체로 퍼지는 것을 막을 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/wTcon6JUhD2hYjOtDB/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
