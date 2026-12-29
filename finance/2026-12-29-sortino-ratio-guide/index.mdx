@@ -1,0 +1,44 @@
+---
+slug: sortino-ratio-guide
+title: "소르티노 비율로 하방 위험만 따로 보는 법"
+authors: [way]
+tags: [finance, risk, sortino-ratio, portfolio]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+수익률의 변동성 중 손실 방향만 분리해 보는 소르티노 비율을 설명해드리겠습니다.<br/>
+
+### 배경
+
+샤프 비율은 수익률의 전체 표준편차를 위험으로 봅니다.<br/>
+그러나 상승 방향의 변동까지 위험으로 취급한다는 지적이 꾸준히 제기되어 왔습니다.<br/>
+소르티노 비율은 목표 수익률 아래로 내려간 변동만을 위험으로 계산해 이 문제를 보완합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZWUwZDhoMnpvdWRtYjZvcTdqcnE3dmg0Z3BmcGJvMTE2bHpyMmh5MiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/QsmYUx288GD6S8xYds/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 계산 구조
+
+#### 분자는 초과 수익입니다
+분자는 포트폴리오 수익률에서 목표 수익률 또는 무위험 수익률을 뺀 값입니다.<br/>
+#### 분모는 하방 편차입니다
+분모는 목표 수익률보다 낮았던 기간의 하락 폭만을 모아 계산한 하방 편차입니다.<br/>
+예를 들어 연 수익률이 10%, 목표 수익률이 3%, 하방 편차가 7%라면 소르티노 비율은 `(10 - 3) / 7 = 1.0` 입니다.<br/>
+같은 수익률이라도 큰 손실 구간이 적을수록 분모가 작아져 비율이 높아집니다.<br/>
+
+### 활용할 때 확인할 점
+
+목표 수익률을 무엇으로 두는지에 따라 값이 달라지므로 비교 대상끼리 기준을 통일해야 합니다.<br/>
+측정 기간이 짧으면 하락 구간 표본이 적어 값이 불안정해집니다.<br/>
+소르티노 비율은 과거 경로의 요약일 뿐 미래 손실을 보장하지 않습니다.<br/>
+최대 낙폭과 함께 보면 손실의 깊이와 빈도를 구분해 읽을 수 있습니다.<br/>
+
+### 마치며
+
+소르티노 비율은 좋은 변동과 나쁜 변동을 구분하려는 지표입니다.<br/>
+샤프 비율, 최대 낙폭과 나란히 놓고 보면 포트폴리오의 위험 성격을 입체적으로 파악할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMGRwaGI1OG9vejNkY2k5b3lhNHM1NzNwY3Z3NDB3a2hxenVsOXdmeCZlcD12MV9jaGFubmVsc19zZWFyY2gmY3Q9cw/gevDVFkQLwKDvJNlr6/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
