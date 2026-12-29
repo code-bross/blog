@@ -1,0 +1,77 @@
+---
+slug: a2ui-compose-catalog-guardrails
+title: A2UI Compose 카탈로그로 에이전트 화면의 경계 정하기
+authors: [way]
+tags: [android, jetpack-compose, a2ui, ai-agent, kotlin]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+최근 ProAndroidDev에서 다뤄진 에이전트 기반 화면 구성 방식을 바탕으로, [A2UI Compose 카탈로그](https://developer.android.com/develop/ui/compose/agentic/implement-components)의 경계 설정에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+AI 에이전트가 텍스트만 반환하면 사용자는 긴 설명을 읽고 다시 입력해야 합니다.<br/>
+반대로 에이전트가 임의의 코드를 실행하게 하면 보안과 검증 범위가 크게 넓어집니다.<br/>
+A2UI는 그 사이에서 에이전트가 선언된 컴포넌트 조합으로 화면을 구성하고, 실제 렌더링은 앱의 Compose 컴포넌트가 담당하는 방식을 제공합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/B91JyUr6TU2avzSWpH/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### A2UI 카탈로그 살펴보기
+
+공식 문서에 따르면 모든 A2UI 화면은 컴포넌트 카탈로그를 기준으로 동작합니다.<br/>
+카탈로그에는 에이전트가 사용할 수 있는 컴포넌트, 속성 스키마, 기능이 선언됩니다.<br/>
+
+#### 사용할 컴포넌트만 선언하기
+
+에이전트가 새로운 UI 기본 요소를 임의로 만들지 않도록, 앱에서 허용한 컴포넌트만 카탈로그에 등록합니다.<br/>
+예를 들어 텍스트, 선택지, 확인 버튼처럼 업무 흐름에 필요한 요소만 노출할 수 있습니다.<br/>
+
+```kotlin
+val textProp = A2uiProperty.dynamicString("text", required = true)
+val variantProp = A2uiProperty.stringEnum(
+    "variant",
+    enumValues = listOf("body", "title"),
+)
+val actionProp = A2uiProperty.action("action", required = true)
+```
+
+#### 속성 스키마로 입력 제한하기
+
+`A2uiProperty`는 JSON 스키마 생성과 런타임 값 추출에 함께 사용됩니다.<br/>
+필수 속성과 열거형 값을 선언하면 에이전트가 보낼 수 있는 값의 범위를 코드에서 제한할 수 있습니다.<br/>
+
+#### 준비 상태와 점진적 렌더링
+
+컴포넌트는 동적 데이터가 도착하기 전에는 준비되지 않은 상태로 둘 수 있습니다.<br/>
+부모 컨테이너를 먼저 표시하고 자식 컴포넌트를 독립적으로 불러오는 점진적 렌더링도 가능합니다.<br/>
+
+```kotlin
+override fun A2uiComponentScope.isReady(
+    properties: A2uiComponentProperties,
+): Boolean {
+    return properties.bind(textProp) != null
+}
+```
+
+#### 사용자 동작을 액션으로 반환하기
+
+버튼과 같은 상호작용 컴포넌트는 `dispatchAction`으로 사용자 이벤트를 에이전트에 전달합니다.<br/>
+중요한 확정 동작은 에이전트 화면 안에서 바로 실행하지 않고, 앱이 관리하는 네이티브 확인 단계를 거치는 것이 안전합니다.<br/>
+
+### 실무 관점
+
+금융 앱에서는 조회 결과 안내와 선택지 제시처럼 읽기 중심 화면부터 적용하는 것이 적절합니다.<br/>
+주문, 이체, 인증과 같은 확정 동작은 기존 네이티브 화면과 검증 절차를 유지해야 합니다.<br/>
+등록되지 않은 컴포넌트가 전달되는 경우와 필수 속성이 누락된 경우를 테스트에 포함해야 합니다.<br/>
+또한 A2UI 라이브러리는 아직 알파 단계이므로 버전 고정과 변경 사항 확인이 필요합니다.<br/>
+
+### 마치며
+
+A2UI 카탈로그는 에이전트에게 화면 구성 권한을 주되, 사용할 수 있는 컴포넌트와 속성은 앱이 통제하게 합니다.<br/>
+이 경계를 먼저 정하면 대화형 기능을 확장하면서도 디자인 시스템과 검증 절차를 유지할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/DbNwBt8yz1hvXEOz2A/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
