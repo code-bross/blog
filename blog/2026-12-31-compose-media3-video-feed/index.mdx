@@ -1,0 +1,109 @@
+---
+slug: compose-media3-video-feed
+title: Compose와 Media3 세로 영상 피드에서 재생 항목 정하기
+authors: [way]
+tags: [android, kotlin, jetpack-compose, media3, exoplayer, lazycolumn]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 29일에 공개된 [ProAndroidDev의 세로 영상 피드 글](https://proandroiddev.com/which-video-should-play-when-you-stop-halfway-through-a-swipe-bf87bbd27a72)을 바탕으로, 스와이프 중간에서 어떤 영상을 재생할지 정하는 방법을 설명해드리겠습니다.<br/>
+
+### 배경
+
+세로 영상 피드를 천천히 넘기다 중간에서 멈추면 두 영상이 함께 보입니다.<br/>
+이때 이전 영상을 계속 재생할지, 다음 영상으로 바꿀지, 둘 다 멈출지는 제품 규칙으로 정해야 합니다.<br/>
+스크롤 방향에 따라 결과가 달라지면 같은 화면에서도 동작을 예측하기 어렵습니다.<br/>
+원문은 화면에 보이는 비율만으로 결과를 정하는 단순한 규칙을 제안합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/9ofdBb0V6WtcbP79CV/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### 재생 규칙 살펴보기
+
+#### 보이는 영역을 픽셀로 계산하기
+
+각 항목이 뷰포트 안에 얼마나 들어왔는지 픽셀 단위로 계산합니다.<br/>
+항목의 시작 위치와 높이, 뷰포트의 시작과 끝을 이용하면 겹치는 길이를 구할 수 있습니다.<br/>
+
+```kotlin
+fun overlap(top: Int, height: Int, start: Int, end: Int): Int {
+    val bottom = minOf(top + height, end)
+    return (bottom - maxOf(top, start)).coerceAtLeast(0)
+}
+```
+
+#### 60퍼센트 이상 보일 때만 재생하기
+
+한 화면을 가득 채우는 항목은 뷰포트의 60퍼센트 이상을 차지할 때 재생 권한을 얻습니다.<br/>
+어느 항목도 기준에 닿지 않으면 재생 대상은 없는 상태가 됩니다.<br/>
+[LazyListLayoutInfo](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/LazyListLayoutInfo)의 뷰포트 정보와 보이는 항목 정보를 같은 레이아웃 결과에서 읽는 점이 중요합니다.<br/>
+
+```kotlin
+fun winner(info: LazyListLayoutInfo): String? {
+    val start = info.viewportStartOffset
+    val end = info.viewportEndOffset
+    val span = end - start
+    if (span <= 0) return null
+
+    return info.visibleItemsInfo.firstOrNull { row ->
+        val pixels = overlap(row.offset, row.size, start, end)
+        pixels * 10L >= span * 6L
+    }?.key as? String
+}
+```
+
+#### 플레이어는 하나로 유지하기
+
+항목마다 플레이어를 만들면 자원 사용과 소리 겹침을 관리하기 어렵습니다.<br/>
+화면이 플레이어 하나를 소유하고, 현재 선택된 항목에만 재생 화면을 붙입니다.<br/>
+원문 예시는 Media3 ExoPlayer와 Compose용 UI 모듈을 사용합니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-ui-compose:1.11.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+}
+```
+
+#### 같은 영상을 다시 준비하지 않기
+
+손가락으로 잠시 가렸다가 같은 영상으로 돌아올 때마다 처음부터 재생하면 사용 경험이 나빠집니다.<br/>
+현재 미디어의 식별자를 확인하고, 이미 같은 영상이면 `setMediaItem`과 `prepare`를 다시 호출하지 않습니다.<br/>
+선택 대상이 없으면 일시정지합니다.<br/>
+
+```kotlin
+snapshotFlow { winner(list.layoutInfo) }.collect { id ->
+    active = id
+    if (id == null) {
+        player.pause()
+        return@collect
+    }
+    if (player.currentMediaItem?.mediaId != id) {
+        val item = MediaItem.Builder()
+            .setMediaId(id)
+            .setUri(uriFor(id))
+            .build()
+        player.setMediaItem(item)
+        player.prepare()
+    }
+    player.play()
+}
+```
+
+### 실무 관점
+
+MTS의 영상 콘텐츠나 교육 화면에 적용한다면 자동재생 정책과 데이터 사용량을 먼저 정해야 합니다.<br/>
+빠르게 넘기는 동안 여러 항목이 기준을 통과할 수 있으므로, 실제 재생 시작을 잠시 늦추는 방법도 검토할 수 있습니다.<br/>
+또한 화면 위에 다른 창이 떠 있거나 사용자가 직접 일시정지한 경우에는 보이는 비율과 별도로 재생 허용 상태를 관리해야 합니다.<br/>
+Media3의 기본 구성은 [ExoPlayer 시작 가이드](https://developer.android.com/media/media3/exoplayer/hello-world)에서 확인할 수 있습니다.<br/>
+
+### 마치며
+
+보이는 비율을 기준으로 재생 대상을 정하면 스와이프 중간 상태도 일관되게 설명할 수 있습니다.<br/>
+플레이어를 하나로 유지하고 같은 미디어의 재준비를 막으면, 단순한 규칙을 실제 화면에서도 안정적으로 적용할 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/OWYVDGIVzMpjpBLVcz/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
