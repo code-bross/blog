@@ -1,0 +1,88 @@
+---
+slug: test-backup-alpha07
+title: AndroidX Test Backup 1.0.0-alpha07로 백업 복원 검증하기
+authors: [way]
+tags: [android, kotlin, androidx, testing, backup, restore]
+---
+
+안녕하세요, [한국투자증권](https://securities.koreainvestment.com/main/Main.jsp)에서 [한투-한국투자증권](https://play.google.com/store/apps/details?id=com.truefriend.neosmartarenewal&hl=ko) 개발을 담당하고 있는 way입니다.<br/>
+2026년 12월 16일에 공개된 [AndroidX Test Backup 1.0.0-alpha07](https://developer.android.com/jetpack/androidx/releases/test-backup)에 대해 설명해드리겠습니다.<br/>
+
+### 배경
+
+앱 데이터가 기기 교체와 클라우드 복원 이후에도 안전하게 남는지는 수동 확인만으로 검증하기 어렵습니다.<br/>
+백업 규칙을 작성했더라도 복원 시점에 특정 데이터가 제외되거나, 인증 정보가 예상과 다르게 처리될 수 있습니다.<br/>
+AndroidX Test Backup은 사용자 데이터와 계정 자격 증명이 기기 업그레이드와 클라우드 복원을 거쳐 유지되는지 자동화 테스트로 확인하기 위한 프레임워크입니다.<br/>
+이번 alpha07은 새로운 화면 기능을 추가하기보다 테스트 속도, 격리, 실패 진단의 신뢰도를 높이는 데 집중합니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/AjrkIRqt4bx1faG2VV/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
+
+### Test Backup 살펴보기
+
+#### 두 아티팩트를 함께 올리기
+
+공식 릴리스 노트는 `backup`과 `backup-host`를 같은 버전으로 선언하도록 안내합니다.<br/>
+특히 이번 버전에서는 테스트 격리 과정에서 `runToken`을 사용하므로 두 아티팩트를 함께 업데이트해야 하며, `runToken`은 예약된 액션 인자 키가 됩니다.<br/>
+
+```kotlin
+dependencies {
+    implementation("androidx.test.backup:backup:1.0.0-alpha07")
+    implementation("androidx.test.backup:backup-host:1.0.0-alpha07")
+}
+```
+
+#### 전송 방식별 복원 속도 개선
+
+`DEVICE_TO_DEVICE`, `CLOUD_ENCRYPTED`, `CLOUD_UNENCRYPTED` 방식의 백업과 복원 테스트 속도가 개선되었습니다.<br/>
+호스트 쪽 의존성이 갱신되면서 기기 상태 조회와 파일 전송이 빨라지고, `bmgr` 대기 시간이 줄었습니다.<br/>
+테스트가 취소된 뒤에도 정리 작업이 안전하게 수행되도록 보완되었습니다.<br/>
+
+```text
+DEVICE_TO_DEVICE
+CLOUD_ENCRYPTED
+CLOUD_UNENCRYPTED
+LOCAL
+```
+
+#### 커스텀 액션에서 화면 테스트 도구 사용하기
+
+`BackupRestoreTestRunner`에 `ActivityLifecycleMonitor` 지원이 추가되었습니다.<br/>
+이에 따라 커스텀 `BackupDeviceAction` 구현에서도 `ActivityScenario`와 Espresso를 활용할 수 있습니다.<br/>
+요청한 액션 클래스를 불러오지 못하면 사용 가능한 액션 클래스 목록도 함께 표시됩니다.<br/>
+
+#### 실패 원인을 보고서에서 바로 확인하기
+
+`runBackupRestoreFlow` 실패 시 기기 쪽 스택 트레이스가 보고서에 포함됩니다.<br/>
+복원 자격 증명의 바이트 수와 실패 진단 정보도 추가되어, 데이터가 아예 전달되지 않았는지 복원 단계에서 제외되었는지 구분하기 쉬워졌습니다.<br/>
+기기별 사전 점검 요약과 전제 조건 경고도 제공됩니다.<br/>
+
+#### 테스트 격리와 기기 선택 강화
+
+앱 데이터를 지운 뒤 작업 종료를 기다리고, 기기 액션을 실행하기 전에 `UiAutomation`으로 호출별 `runToken`을 검증합니다.<br/>
+`IsolationPolicy.AUTOMATIC`으로 데이터를 지울 때는 부여된 런타임 권한을 보존합니다.<br/>
+기기 선택은 테스트 러너의 시리얼과 `@Device` 설정을 존중하며, 다른 기기로 조용히 대체하지 않습니다.<br/>
+같은 기기 시리얼을 대상으로 하는 동시 테스트는 직렬화됩니다.<br/>
+
+#### 복원이 건너뛰어진 경우를 실패로 처리하기
+
+모든 전송 방식에서 패키지가 건너뛰어지거나 로컬 복원에서 `onUpdate`가 보고되지 않으면 복원이 실패로 처리됩니다.<br/>
+백업이 실제로 수행되지 않았는데 테스트만 통과하는 상황을 막기 위한 변경입니다.<br/>
+호스트에 남는 백업 아카이브 파일은 POSIX 파일 시스템에서 소유자만 접근할 수 있는 권한으로 제한됩니다.<br/>
+
+### 실무 관점
+
+MTS처럼 인증 상태와 민감한 설정이 많은 앱에서는 복원되어야 하는 데이터와 복원되면 안 되는 데이터를 먼저 구분해야 합니다.<br/>
+alpha 단계 라이브러리이므로 운영 코드가 아닌 테스트 인프라에 먼저 적용하고, 기기 교체와 클라우드 복원 시나리오를 분리해 검증하는 편이 안전합니다.<br/>
+또한 실제 계정 정보나 운영 데이터 대신 테스트 전용 데이터를 사용하고, 백업 아카이브가 CI 아티팩트로 남지 않도록 보관 정책을 확인해야 합니다.<br/>
+`runToken`을 기존 커스텀 액션 인자로 사용하고 있다면 이름 충돌이 없는지도 점검해야 합니다.<br/>
+
+### 마치며
+
+Test Backup 1.0.0-alpha07은 백업 복원 테스트의 속도와 격리, 실패 진단을 함께 강화한 릴리스입니다.<br/>
+복원이 건너뛰어진 경우를 명확히 실패로 처리하므로, 백업 규칙이 실제로 동작하는지 더 신뢰할 수 있는 근거를 얻을 수 있습니다.<br/>
+
+<div style={{textAlign: 'center', margin: '1.5rem 0'}}>
+  <img src="https://media.giphy.com/media/m0hh794YK5pspPXB96/giphy.gif" alt="Success" style={{maxWidth: '100%', borderRadius: '8px', maxHeight: '250px'}} />
+</div>
